@@ -33,11 +33,14 @@ to `true` in Cloudflare and redeploy.
 
 Until this is done, the form shows a friendly error with the contact email.
 
-## Deploy to Cloudflare Pages
-1. Cloudflare dashboard > **Workers & Pages** > **Create** > **Pages** >
-   **Connect to Git**, and pick this repository.
-2. Framework preset: **Next.js (Static HTML Export)**.
-   Build command: `npx next build`. Build output directory: `out`.
-3. Add the variables from `.env.example` under **Environment variables**.
-4. **Save and Deploy**. Every change saved to the `main` branch then goes
-   live automatically; other branches get their own preview address.
+## Deploy to Cloudflare (Workers)
+The repository includes `wrangler.jsonc`, which tells Cloudflare to serve the
+built `out` folder as a static website.
+
+1. Cloudflare dashboard > **Workers & Pages** > **Create** > **Import a repository**,
+   and pick this repository. The Worker name must be `handsbeyond` (as in `wrangler.jsonc`).
+2. Build command: `npm run build`. Deploy command: `npx wrangler deploy`.
+3. Add the variables from `.env.example` under **Settings > Build > Variables**.
+   They are used while building, so redeploy after changing them.
+4. Every change saved to `main` goes live automatically; pull requests get
+   their own preview address.

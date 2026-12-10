@@ -9,7 +9,8 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 ## Stack
 - Next.js (App Router, TypeScript, Tailwind CSS v4), built as a **static export**
   (`output: "export"` in `next.config.ts`; build output in `out/`).
-- Hosted on **Cloudflare Pages** (free tier). No server code: no API routes,
+- Hosted on **Cloudflare Workers** static assets (free tier), configured in
+  `wrangler.jsonc` (serves `out/`). No server code: no API routes,
   no server actions, no `cookies()`/`headers()`, no `runtime` exports.
 - Supabase (Singapore region) only for the Register interest form, called
   from the browser with the public anon key (insert-only table, see `supabase/`).
