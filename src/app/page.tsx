@@ -3,17 +3,19 @@ import { groups, urgentGroup } from "@/data/services";
 import { site } from "@/config/site";
 import { Container } from "@/components/PageIntro";
 import { BookButton } from "@/components/BookButton";
-import { HowItWorksSteps } from "@/components/HowItWorksSteps";
+import { Hero } from "@/components/Hero";
 import { faqs } from "@/data/faqs";
 
 export default function Home() {
   return (
     <>
-      {/* Above the fold: everything a visitor needs on one desktop screen. */}
-      <Container className="pt-6 pb-10 sm:pt-8">
-        <h1 className="text-[28px] font-bold leading-tight sm:text-4xl">What do you need help with?</h1>
+      <Hero />
+
+      {/* Services: Urgent help banner, 7 group tiles and Book again. */}
+      <Container className="scroll-mt-4 pt-12 pb-10">
+        <h2 id="services" className="scroll-mt-6 text-[28px] font-bold leading-tight sm:text-4xl">What do you need help with?</h2>
         <p className="mt-1.5 text-base text-muted sm:text-lg">
-          Trusted, vetted local agents across Sri Lanka for the people and places you care about. Pick a need, then a task.
+          Pick a need, then a task. Any task is two taps away.
         </p>
 
         <Link
@@ -34,7 +36,7 @@ export default function Home() {
               href={`/services/${g.slug}/`}
               className="flex min-h-[116px] flex-col gap-2 rounded-2xl border border-line bg-white px-[18px] py-4 transition hover:border-leaf hover:shadow-sm"
             >
-              <h2 className="text-lg font-semibold sm:text-xl">{g.name}</h2>
+              <h3 className="text-lg font-semibold sm:text-xl">{g.name}</h3>
               <p className="text-[13px] leading-[1.45] text-muted">{g.tileText ?? g.tasks.map((t) => t.name).join(" · ")}</p>
             </Link>
           ))}
@@ -42,7 +44,7 @@ export default function Home() {
             href={site.bookingEnabled ? `${site.bookingPath}/again/` : "/register-interest/"}
             className="flex min-h-[116px] flex-col gap-2 rounded-2xl border border-sage bg-mint px-[18px] py-4 transition hover:border-leaf"
           >
-            <h2 className="text-lg font-semibold sm:text-xl">Book again</h2>
+            <h3 className="text-lg font-semibold sm:text-xl">Book again</h3>
             <p className="text-[13px] leading-[1.45] text-muted">
               {site.bookingEnabled
                 ? "Your recent tasks, one tap to repeat."
@@ -52,14 +54,6 @@ export default function Home() {
         </div>
       </Container>
 
-      <section className="border-y border-line bg-white py-12">
-        <Container>
-          <h2 className="text-2xl font-bold sm:text-3xl">How it works</h2>
-          <p className="mt-2 max-w-2xl text-muted">From a request to a photo report, without you having to chase anyone.</p>
-          <HowItWorksSteps />
-          <Link href="/how-it-works/" className="mt-6 inline-block font-semibold text-leaf hover:underline">More about how it works →</Link>
-        </Container>
-      </section>
 
       <Container className="grid gap-6 py-12 md:grid-cols-3">
         {[
