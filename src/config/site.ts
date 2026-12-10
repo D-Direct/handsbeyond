@@ -4,13 +4,13 @@
  */
 
 export const site = {
-  name: "Trusted Hands",
+  name: "Hands Beyond",
   tagline: "at home",
   /** Full web address of the live site, used for Google (sitemap, links). */
-  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://trustedhands.pages.dev").replace(/\/$/, ""),
+  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://handsbeyond.pages.dev").replace(/\/$/, ""),
   description:
     "Trusted local help in Sri Lanka for the people and places you care about. Book vetted agents for welfare visits, house checks, errands, paperwork and more.",
-  email: "hello@trustedhands.lk",
+  email: "hello@handsbeyond.lk",
   /** Country and area served, used in Google business details. */
   areaServed: "Sri Lanka",
 
@@ -25,8 +25,8 @@ export const site = {
   /** Where Book buttons go when the switch is on (built in Phase 3). */
   bookingPath: "/book",
 
-  /** Currency symbol shown on sample prices. */
-  currency: "£",
+  /** Currency shown on sample prices, e.g. "LKR 12,000". */
+  currency: "LKR",
   /** Service fee shown in the pricing guide (example only). */
   serviceFeePercent: 10,
 };

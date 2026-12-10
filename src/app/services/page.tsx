@@ -8,7 +8,7 @@ import { TaskList } from "@/components/TaskList";
 export const metadata: Metadata = {
   title: "All services in Sri Lanka",
   description:
-    "Every task Trusted Hands agents can help with in Sri Lanka: family care, house checks, property management, errands, paperwork, transport and urgent help.",
+    "Every task Hands Beyond agents can help with in Sri Lanka: family care, house checks, property management, errands, paperwork, transport and urgent help.",
   alternates: { canonical: "/services/" },
 };
 

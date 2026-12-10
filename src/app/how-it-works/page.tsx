@@ -7,7 +7,7 @@ import { BookButton } from "@/components/BookButton";
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "How Trusted Hands works: request a task, we assign a vetted local agent in Sri Lanka, they do the job with photo proof, and you pay only once it's done.",
+    "How Hands Beyond works: request a task, we assign a vetted local agent in Sri Lanka, they do the job with photo proof, and you pay only once it's done.",
   alternates: { canonical: "/how-it-works/" },
 };
 

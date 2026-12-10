@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 
 export const metadata: Metadata = {
   title: "Privacy notice",
-  description: "How Trusted Hands uses the details you give us.",
+  description: "How Hands Beyond uses the details you give us.",
   alternates: { canonical: "/privacy/" },
 };
 

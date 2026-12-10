@@ -1,8 +1,8 @@
 /** Frequently asked questions. Shown on /faq/ and given to Google. */
 export const faqs: { q: string; a: string }[] = [
   {
-    q: "What is Trusted Hands?",
-    a: "Trusted Hands connects you with vetted local agents in Sri Lanka who help the people and places you care about: welfare visits for parents, house checks, errands, paperwork and more. It is built for families living abroad and for people in Sri Lanka who need a reliable pair of hands.",
+    q: "What is Hands Beyond?",
+    a: "Hands Beyond connects you with vetted local agents in Sri Lanka who help the people and places you care about: welfare visits for parents, house checks, errands, paperwork and more. It is built for families living abroad and for people in Sri Lanka who need a reliable pair of hands.",
   },
   {
     q: "Can I book now?",

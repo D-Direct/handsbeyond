@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 export const metadata: Metadata = {
   title: "Trust & safety",
   description:
-    "How Trusted Hands keeps your family safe: screened agents, consent from the person receiving help, ID codes at the door, proof photos and payment held until the job is done.",
+    "How Hands Beyond keeps your family safe: screened agents, consent from the person receiving help, ID codes at the door, proof photos and payment held until the job is done.",
   alternates: { canonical: "/trust-and-safety/" },
 };
 

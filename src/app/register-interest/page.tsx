@@ -5,7 +5,7 @@ import { InterestForm } from "@/components/InterestForm";
 
 export const metadata: Metadata = {
   title: "Register your interest",
-  description: "Be the first to know when Trusted Hands opens bookings in your area of Sri Lanka.",
+  description: "Be the first to know when Hands Beyond opens bookings in your area of Sri Lanka.",
   alternates: { canonical: "/register-interest/" },
 };
 

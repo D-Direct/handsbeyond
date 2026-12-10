@@ -1,4 +1,4 @@
-# Trusted Hands – public website (Phase 1)
+# Hands Beyond – public website (Phase 1)
 
 The public information website: home page, 8 service groups, 33 task pages,
 How it works, Trust & safety, Sample prices, FAQs, About, Contact,

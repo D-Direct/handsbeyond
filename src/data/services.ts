@@ -3,7 +3,7 @@
  * Source: "Trusted Hands - Tasks & Pricing.xlsx" (Tasks sheet, Group column)
  * and the customer mockup.
  *
- * SAMPLE PRICES ARE EXAMPLES ONLY. Change the `price` numbers here and every
+ * SAMPLE PRICES ARE EXAMPLES ONLY, in Sri Lankan rupees (LKR). Change the `price` numbers here and every
  * page updates. Price types:
  *   fixed    – one price agreed upfront
  *   hourly   – rate per hour, pay for actual time
@@ -84,7 +84,7 @@ export const groups: Group[] = [
           "Written update and photos sent to you",
         ],
         priceType: "fixed",
-        price: 32,
+        price: 12000,
       },
       {
         slug: "doctor-escort",
@@ -99,7 +99,7 @@ export const groups: Group[] = [
           "Up to 3 hours",
         ],
         priceType: "fixed",
-        price: 48,
+        price: 18000,
       },
       {
         slug: "hospital-bystander",
@@ -114,7 +114,7 @@ export const groups: Group[] = [
           "Day or night shifts",
         ],
         priceType: "hourly",
-        price: 5,
+        price: 1900,
       },
       {
         slug: "phone-and-tech-help",
@@ -129,7 +129,7 @@ export const groups: Group[] = [
           "A test call with you",
         ],
         priceType: "fixed",
-        price: 30,
+        price: 11500,
       },
       {
         slug: "almsgiving-support",
@@ -144,7 +144,7 @@ export const groups: Group[] = [
           "Photos sent to you",
         ],
         priceType: "fixed",
-        price: 55,
+        price: 21000,
         priceNote: "+ items",
       },
       {
@@ -155,7 +155,7 @@ export const groups: Group[] = [
           "An agent visits to feed, walk and check on your pets, and sends you a photo so you know they're well.",
         includes: ["Feeding and fresh water", "A walk or play", "Quick tidy of the pet area", "Photo update"],
         priceType: "fixed",
-        price: 18,
+        price: 7000,
       },
       {
         slug: "monthly-care-plan",
@@ -170,7 +170,7 @@ export const groups: Group[] = [
           "Pause or cancel any time",
         ],
         priceType: "plan",
-        price: 58,
+        price: 22000,
       },
     ],
   },
@@ -188,7 +188,7 @@ export const groups: Group[] = [
           "An agent visits your empty or rented house, runs a 12-point check (doors, windows, leaks, power, water, garden, security) and sends you a photo report.",
         includes: ["12-point checklist", "Photos of every room and outside", "Report sent to you the same day", "Flags anything that needs fixing"],
         priceType: "fixed",
-        price: 29,
+        price: 11000,
       },
       {
         slug: "house-cleaning",
@@ -197,7 +197,7 @@ export const groups: Group[] = [
         intro: "A vetted cleaner cleans your home, once or regularly, with before and after photos.",
         includes: ["General or deep cleaning", "Before and after photos", "One-off or regular visits", "Cleaning supplies on request"],
         priceType: "hourly",
-        price: 6,
+        price: 2300,
       },
       {
         slug: "pool-cleaning",
@@ -207,7 +207,7 @@ export const groups: Group[] = [
           "Regular pool cleaning, for example twice a week for a month, with photo proof after every visit.",
         includes: ["Skimming, brushing and vacuuming", "Chemical check", "Photo proof each visit", "Weekly or twice-weekly"],
         priceType: "contract",
-        price: 15,
+        price: 5500,
       },
       {
         slug: "garden-and-monsoon-prep",
@@ -217,7 +217,7 @@ export const groups: Group[] = [
           "Keep the garden tidy and get the property ready for the monsoon: cutting, clearing gutters and drains, and securing loose items.",
         includes: ["Grass cutting and weeding", "Gutter and drain clearing", "Securing loose items before storms", "Before and after photos"],
         priceType: "hourly",
-        price: 6,
+        price: 2300,
       },
       {
         slug: "minor-repairs",
@@ -253,7 +253,7 @@ export const groups: Group[] = [
           "A detailed inspection of a house, apartment or land, before you buy, rent or after a tenant leaves, with a written report and photos.",
         includes: ["Room-by-room inspection", "Photos and short video", "Written report", "Priced by property size"],
         priceType: "fixed",
-        price: 45,
+        price: 17000,
       },
       {
         slug: "construction-monitoring",
@@ -263,7 +263,7 @@ export const groups: Group[] = [
           "Building or renovating from abroad? An agent visits the site on a regular schedule, checks progress and quality, and sends you photos and notes.",
         includes: ["Scheduled site visits", "Progress photos and notes", "Checks against your plan", "Flags issues early"],
         priceType: "contract",
-        price: 25,
+        price: 9500,
       },
       {
         slug: "airbnb-management",
@@ -288,7 +288,7 @@ export const groups: Group[] = [
         intro: "Keep a parked car or bike in good shape while you're away: regular start-ups, cleaning and checks.",
         includes: ["Engine start and short run", "Battery and tyre check", "Clean inside and out", "Photo after each visit"],
         priceType: "contract",
-        price: 10,
+        price: 3800,
       },
     ],
   },
@@ -306,7 +306,7 @@ export const groups: Group[] = [
           "An agent buys what's on your list, such as groceries, medicine or gifts, and delivers it. You set a spending cap and see every receipt.",
         includes: ["Shopping from your list", "Delivery to the door", "Receipts uploaded", "Unused money refunded"],
         priceType: "errand",
-        price: 26,
+        price: 10000,
       },
       {
         slug: "market-bulk-buy",
@@ -315,7 +315,7 @@ export const groups: Group[] = [
         intro: "Bulk shopping at a market, from your list, for a party or event, and delivered where you need it.",
         includes: ["Buying from your list", "Quality check", "Delivery", "Receipts uploaded"],
         priceType: "errand",
-        price: 30,
+        price: 11500,
       },
       {
         slug: "shopping-run",
@@ -324,7 +324,7 @@ export const groups: Group[] = [
         intro: "Several purchases in one trip, such as drinks, groceries and a pharmacy stop, delivered together.",
         includes: ["Up to several shops in one trip", "Delivery", "Receipts uploaded", "Unused money refunded"],
         priceType: "errand",
-        price: 28,
+        price: 10500,
       },
       {
         slug: "buy-and-send-abroad",
@@ -333,7 +333,7 @@ export const groups: Group[] = [
         intro: "Missing something from home? An agent buys it in Sri Lanka, packs it and ships it to you abroad.",
         includes: ["Buying the items", "Careful packing", "Shipping arranged", "Receipts and tracking"],
         priceType: "errand",
-        price: 30,
+        price: 11500,
         priceNote: "+ items and shipping",
       },
     ],
@@ -351,7 +351,7 @@ export const groups: Group[] = [
         intro: "An agent collects documents from an office, bank or family member and delivers them where they need to go.",
         includes: ["Collection and delivery", "Photo of documents on request", "Signed handover", "Travel add-on for longer trips"],
         priceType: "fixed",
-        price: 24,
+        price: 9000,
       },
       {
         slug: "land-registry-search",
@@ -360,7 +360,7 @@ export const groups: Group[] = [
         intro: "An agent visits the Land Registry, searches the records you need and sends you copies and a short report.",
         includes: ["Visit to the Land Registry", "Record search", "Copies sent to you", "Official fees passed on at cost"],
         priceType: "fixed",
-        price: 35,
+        price: 13500,
         priceNote: "+ official fees",
       },
       {
@@ -378,7 +378,7 @@ export const groups: Group[] = [
         intro: "An agent visits or calls utility offices to pay bills, chase connections or follow up on complaints.",
         includes: ["Office visit or calls", "Bill payment (at cost)", "Follow-up until resolved", "Update to you"],
         priceType: "fixed",
-        price: 20,
+        price: 7500,
       },
     ],
   },
@@ -395,7 +395,7 @@ export const groups: Group[] = [
         intro: "A trusted driver meets your family or guests at the airport, or drops them for a flight, priced by zone.",
         includes: ["Meet and greet at arrivals", "Help with luggage", "Flight tracking", "Priced by zone"],
         priceType: "fixed",
-        price: 35,
+        price: 13500,
       },
       {
         slug: "driver-for-the-day",
@@ -404,7 +404,7 @@ export const groups: Group[] = [
         intro: "A trusted driver for appointments, family visits or a day out, paid by the hour.",
         includes: ["Vetted, experienced driver", "Your vehicle or theirs", "Flexible stops", "Pay for actual time"],
         priceType: "hourly",
-        price: 8,
+        price: 3000,
       },
       {
         slug: "local-guide",
@@ -413,7 +413,7 @@ export const groups: Group[] = [
         intro: "A certified local guide for treks, jungle walks or village visits, for visitors and locals alike.",
         includes: ["Certified, local guide", "Route planning", "Day or half-day", "Languages on request"],
         priceType: "hourly",
-        price: 10,
+        price: 3800,
       },
     ],
   },
@@ -453,7 +453,7 @@ export const urgentGroup: Group = {
         "When a parent or relative unexpectedly isn't answering, the nearest available agent goes to check on them as soon as possible and calls you from there.",
       includes: ["Nearest available agent", "Call to you from the door", "Help to contact a doctor or neighbour", "Urgency fee shown upfront"],
       priceType: "fixed",
-      price: 40,
+      price: 15000,
       priceNote: "+ urgency fee",
     },
     {
@@ -464,7 +464,7 @@ export const urgentGroup: Group = {
         "In an emergency, an agent acts on your family's behalf: going to the hospital, dealing with staff, buying essentials and keeping you updated until you or family arrive.",
       includes: ["Fast response", "On-the-ground coordination", "Essentials bought (item budget)", "Constant updates to you"],
       priceType: "hourly",
-      price: 8,
+      price: 3000,
     },
     {
       slug: "funeral-coordination",

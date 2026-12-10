@@ -12,8 +12,8 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: "Trusted Hands | Trusted local help in Sri Lanka",
-    template: "%s | Trusted Hands",
+    default: "Hands Beyond | Trusted local help in Sri Lanka",
+    template: "%s | Hands Beyond",
   },
   description: site.description,
   applicationName: site.name,

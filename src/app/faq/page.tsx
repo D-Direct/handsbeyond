@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 
 export const metadata: Metadata = {
   title: "Frequently asked questions",
-  description: "Answers to common questions about Trusted Hands: booking, agents, safety, payments and prices in Sri Lanka.",
+  description: "Answers to common questions about Hands Beyond: booking, agents, safety, payments and prices in Sri Lanka.",
   alternates: { canonical: "/faq/" },
 };
 

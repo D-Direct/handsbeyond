@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Brand colours and fonts (from the Trusted Hands Figma design). */
+/* Brand colours and fonts (from the Hands Beyond Figma design). */
 @theme {
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-jakarta), var(--font-inter), sans-serif;

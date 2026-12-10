@@ -9,7 +9,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 export const metadata: Metadata = {
   title: "Sample prices",
   description:
-    "Sample prices for Trusted Hands services in Sri Lanka, and how each type of task is priced: fixed price, hourly, errands with a spending cap, regular visits and quotes.",
+    "Sample prices for Hands Beyond services in Sri Lanka, and how each type of task is priced: fixed price, hourly, errands with a spending cap, regular visits and quotes.",
   alternates: { canonical: "/pricing/" },
 };
 

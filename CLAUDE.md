@@ -1,9 +1,9 @@
-# Trusted Hands website – rules for Claude Code
+# Hands Beyond website – rules for Claude Code
 
 @AGENTS.md
 
 ## What this is
-Phase 1 of Trusted Hands: the public, SEO-focused information website
+Phase 1 of Hands Beyond: the public, SEO-focused information website
 (see the build plan doc). No logins, bookings or payments yet.
 
 ## Stack
@@ -26,7 +26,7 @@ Phase 1 of Trusted Hands: the public, SEO-focused information website
   `leaf`, `mint`, `clay`, `ember`, `blush`, `ink`, `muted`, `line`, `paper`).
   Use the tokens, not raw hex values.
 - Fonts: Inter (body), Plus Jakarta Sans (headings, `font-display`).
-- Logo: `src/app/icon.png` + "TRUSTED HANDS / at home" wordmark (`Logo.tsx`).
+- Logo: `src/app/icon.png` + "HANDS BEYOND / at home" wordmark (`Logo.tsx`).
 
 ## Never do
 - Never show a Book button directly; always use `<BookButton>`.
