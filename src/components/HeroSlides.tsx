@@ -29,13 +29,13 @@ export function HeroSlides() {
         <img
           key={s.name}
           src={`/images/${s.name}.webp`}
-          srcSet={`/images/${s.name}-960.webp 960w, /images/${s.name}.webp 1536w`}
+          srcSet={`/images/${s.name}-960.webp 960w, /images/${s.name}.webp 1536w, /images/${s.name}-full.webp 1672w`}
           sizes="100vw"
           alt={i === active ? s.alt : ""}
           aria-hidden={i !== active}
           fetchPriority={i === 0 ? "high" : "low"}
           loading={i === 0 ? "eager" : "lazy"}
-          className={`absolute inset-0 -z-20 h-full w-full object-cover object-[70%_center] transition-opacity duration-[1400ms] ease-in-out motion-reduce:transition-none md:object-right ${
+          className={`absolute inset-0 -z-20 h-full w-full object-cover object-[70%_center] transition-opacity duration-[1400ms] ease-in-out motion-reduce:transition-none md:object-center ${
             i === active ? "opacity-100" : "opacity-0"
           }`}
         />
