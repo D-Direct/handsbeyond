@@ -1,20 +1,14 @@
 import Link from "next/link";
 import { BookButton } from "./BookButton";
 import { steps } from "./HowItWorksSteps";
+import { HeroSlides } from "./HeroSlides";
 
 /** Home page hero: photo, headline, calls to action and the 4-step strip. */
 export function Hero() {
   return (
     <section className="relative isolate overflow-hidden bg-forest text-white">
-      {/* Photo. Smaller file on phones; loaded first because it's the biggest thing on screen. */}
-      <img
-        src="/images/hero-caregiver.webp"
-        srcSet="/images/hero-caregiver-960.webp 960w, /images/hero-caregiver.webp 1536w"
-        sizes="100vw"
-        alt="A Hands Beyond agent holding hands with a smiling elderly woman on a Sri Lankan veranda"
-        fetchPriority="high"
-        className="absolute inset-0 -z-20 h-full w-full object-cover object-[70%_center] md:object-right"
-      />
+      {/* Rotating photos (cleaning first). */}
+      <HeroSlides />
       {/* Dark green shade so the words stay readable over the photo. */}
       <div
         aria-hidden="true"
