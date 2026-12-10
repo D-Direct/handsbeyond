@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Trusted Hands – public website (Phase 1)
 
-## Getting Started
+The public information website: home page, 8 service groups, 33 task pages,
+How it works, Trust & safety, Sample prices, FAQs, About, Contact,
+Join as an agent and a Register interest form.
 
-First, run the development server:
-
+## Run it on your computer
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # open http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Common changes (no coding needed)
+| I want to… | Edit |
+|---|---|
+| Change a sample price or task wording | `src/data/services.ts` |
+| Add or edit an FAQ | `src/data/faqs.ts` |
+| Change the contact email or site address | `src/config/site.ts` |
+| Turn booking buttons on | Cloudflare setting `NEXT_PUBLIC_BOOKING_ENABLED=true`, then redeploy |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Booking switch
+Booking buttons are **off** by default. While off, every "Book" button becomes
+"Register interest". To turn them on later, set `NEXT_PUBLIC_BOOKING_ENABLED`
+to `true` in Cloudflare and redeploy.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Register interest form
+1. In Supabase (Singapore region), open **SQL Editor**, paste
+   `supabase/interest.sql` and click **Run**.
+2. Copy **Project URL** and the **anon public** key from
+   Project Settings > API into Cloudflare as `NEXT_PUBLIC_SUPABASE_URL` and
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then redeploy.
+3. New sign-ups appear in Supabase > Table Editor > `interest`.
 
-## Learn More
+Until this is done, the form shows a friendly error with the contact email.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy to Cloudflare Pages
+1. Cloudflare dashboard > **Workers & Pages** > **Create** > **Pages** >
+   **Connect to Git**, and pick this repository.
+2. Framework preset: **Next.js (Static HTML Export)**.
+   Build command: `npx next build`. Build output directory: `out`.
+3. Add the variables from `.env.example` under **Environment variables**.
+4. **Save and Deploy**. Every change saved to the `main` branch then goes
+   live automatically; other branches get their own preview address.
