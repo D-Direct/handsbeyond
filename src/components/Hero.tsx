@@ -44,18 +44,10 @@ export function Hero() {
               className="!min-h-12 !text-base border border-white/35 !bg-white/5 px-6 backdrop-blur-sm hover:!bg-white/15"
             />
           </div>
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/85">
-            {["Screened & ID-checked agents", "Photo proof every visit", "Payment held until done"].map((t) => (
-              <li key={t} className="flex items-center gap-2">
-                <span aria-hidden="true" className="text-clay">✓</span>
-                {t}
-              </li>
-            ))}
-          </ul>
         </div>
 
         {/* How it works strip */}
-        <div className="mt-14 md:mt-10">
+        <div className="mt-12 md:mt-10">
           <div className="mb-3 flex items-baseline gap-4">
             <h2 className="text-sm font-semibold">How it works</h2>
             <Link href="/how-it-works/" className="text-sm text-white/80 underline-offset-4 hover:text-white hover:underline">
