@@ -1,0 +1,14 @@
+// Cloudflare Workers settings: serve the static website built into ./out
+// (by `npm run build`). No server code runs; Cloudflare just serves the files.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "handsbeyond",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // Needed for pull request preview addresses (`npx wrangler preview`).
+  "previews": {}
+}
