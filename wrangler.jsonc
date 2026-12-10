@@ -8,5 +8,7 @@
     "directory": "./out",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
-  }
+  },
+  // Needed for pull request preview addresses (`npx wrangler preview`).
+  "previews": {}
 }
