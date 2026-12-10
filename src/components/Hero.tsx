@@ -6,24 +6,25 @@ import { HeroSlides } from "./HeroSlides";
 /** Home page hero: photo, headline, calls to action and the 4-step strip. */
 export function Hero() {
   return (
-    <section className="relative isolate overflow-hidden bg-forest text-white">
+    <section className="relative isolate flex min-h-[calc(100svh-6.5rem)] flex-col overflow-hidden bg-forest text-white md:min-h-[calc(100svh-4rem)]">
       {/* Rotating photos (cleaning first). */}
       <HeroSlides />
       {/* Dark green shade so the words stay readable over the photo. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(8,34,23,0.55)_0%,rgba(8,34,23,0.75)_45%,rgba(8,34,23,0.96)_100%)] md:bg-[linear-gradient(90deg,rgba(8,34,23,0.97)_0%,rgba(9,39,27,0.9)_32%,rgba(13,34,24,0.45)_62%,rgba(13,34,24,0.05)_85%)]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(8,34,23,0.5)_0%,rgba(8,34,23,0.7)_45%,rgba(8,34,23,0.92)_100%)] md:bg-[linear-gradient(90deg,rgba(8,34,23,0.9)_0%,rgba(8,34,23,0.68)_30%,rgba(13,34,24,0.2)_55%,rgba(13,34,24,0)_72%),linear-gradient(180deg,rgba(5,18,12,0)_55%,rgba(5,18,12,0.6)_100%)]"
       />
 
-      <div className="mx-auto max-w-6xl px-5 pt-14 pb-8 md:pt-12 md:pb-8">
-        <div className="max-w-[560px]">
+      <div className="flex w-full flex-1 flex-col px-5 pt-10 pb-8 md:px-[clamp(32px,5.5vw,104px)] md:pt-10 md:pb-10">
+        <div className="flex flex-1 items-center">
+          <div className="max-w-[560px] 2xl:max-w-[680px]">
           <p className="inline-block rounded-full border border-clay/50 bg-clay/25 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] backdrop-blur-sm">
             Help at home, from anywhere
           </p>
-          <h1 className="mt-4 text-[34px] font-bold leading-[1.12] tracking-[-0.02em] sm:text-[44px] lg:text-[48px]">
+          <h1 className="mt-4 text-[34px] font-bold leading-[1.12] tracking-[-0.02em] sm:text-[44px] lg:text-[48px] 2xl:text-[60px]">
             Trusted local help for the people &amp; places you care about.
           </h1>
-          <p className="mt-4 max-w-[500px] text-base leading-7 text-white/85 sm:text-lg">
+          <p className="mt-4 max-w-[500px] text-base leading-7 text-white/85 sm:text-lg 2xl:max-w-[600px] 2xl:text-xl 2xl:leading-8">
             Vetted agents across Sri Lanka for welfare visits, house checks, errands and paperwork, with photo proof of every visit.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
@@ -38,10 +39,11 @@ export function Hero() {
               className="!min-h-12 !text-base border border-white/35 !bg-white/5 px-6 backdrop-blur-sm hover:!bg-white/15"
             />
           </div>
+          </div>
         </div>
 
         {/* How it works strip */}
-        <div className="mt-12 md:mt-10">
+        <div className="mt-10">
           <div className="mb-3 flex items-baseline gap-4">
             <h2 className="text-sm font-semibold">How it works</h2>
             <Link href="/how-it-works/" className="text-sm text-white/80 underline-offset-4 hover:text-white hover:underline">
