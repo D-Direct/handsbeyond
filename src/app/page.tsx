@@ -1,98 +1,223 @@
-import Link from "next/link";
-import { groups, urgentGroup } from "@/data/services";
 import { site } from "@/config/site";
-import { Container } from "@/components/PageIntro";
-import { BookButton } from "@/components/BookButton";
-import { Hero } from "@/components/Hero";
-import { faqs } from "@/data/faqs";
+import { HeroCarousel } from "@/components/hb/HeroCarousel";
+import { ReportButton } from "@/components/hb/ReportButton";
+import { UrgentLink } from "@/components/hb/UrgentLink";
+import { ServiceExplorer } from "@/components/hb/ServiceExplorer";
+import { FamilyAlert } from "@/components/hb/FamilyAlert";
+import { PriceCards } from "@/components/hb/PriceCards";
+import { FaqList } from "@/components/hb/FaqList";
+import { homeFaqs } from "@/data/homeFaqs";
+import { RequestForm } from "@/components/hb/RequestForm";
+import { AgentApplyLink } from "@/components/hb/AgentApplyLink";
+import { JsonLd } from "@/components/JsonLd";
+
+const steps = [
+  ["01", "Ask & lock the price", "Choose a task, share the town and notes, and see a clear upfront estimate before committing."],
+  ["02", "Match with a vetted agent", "We assign a screened local agent and share their photo and the languages they speak."],
+  ["03", "Door code & check-in", "Your family verifies the agent's 4-digit ID code at the door. The agent logs a start photo and checklist."],
+  ["04", "Photo report & payment release", "Review finish photos and notes. Payment is released to the agent only after you confirm (or after 48h)."],
+];
+
+const guarantees = [
+  ["ID", "Screened agents", "Agents go through an ID check, a police clearance report, reference checks and an interview before their first job."],
+  ["📷", "Start & finish photo proof", "Arrival photos, completed task checklists, and clear wrap-up notes sent to your phone."],
+  ["🔒", "Payment held until confirmed", "You pay upfront to lock the booking, but the agent is paid only after you confirm completion or 48 hours pass with no issue."],
+];
 
 export default function Home() {
   return (
-    <>
-      <Hero />
-
-      {/* Services: Urgent help banner, 7 group tiles and Book again. */}
-      <Container className="scroll-mt-4 pt-12 pb-10">
-        <h2 id="services" className="scroll-mt-6 text-[28px] font-bold leading-tight sm:text-4xl">What do you need help with?</h2>
-        <p className="mt-1.5 text-base text-muted sm:text-lg">
-          Pick a need, then a task. Any task is two taps away.
-        </p>
-
-        <Link
-          href={`/services/${urgentGroup.slug}/`}
-          className="mt-5 flex items-center justify-between gap-4 rounded-2xl border-2 border-clay bg-blush px-5 py-4 transition hover:bg-[#f8e3d9]"
-        >
-          <span>
-            <span className="block text-lg font-semibold text-ember">Urgent help now</span>
-            <span className="text-sm text-muted">{urgentGroup.tileText}</span>
-          </span>
-          <span aria-hidden="true" className="text-2xl font-semibold text-ember">→</span>
-        </Link>
-
-        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {groups.map((g) => (
-            <Link
-              key={g.slug}
-              href={`/services/${g.slug}/`}
-              className="flex min-h-[116px] flex-col gap-2 rounded-2xl border border-line bg-white px-[18px] py-4 transition hover:border-leaf hover:shadow-sm"
-            >
-              <h3 className="text-lg font-semibold sm:text-xl">{g.name}</h3>
-              <p className="text-[13px] leading-[1.45] text-muted">{g.tileText ?? g.tasks.map((t) => t.name).join(" · ")}</p>
-            </Link>
-          ))}
-          <Link
-            href={site.bookingEnabled ? `${site.bookingPath}/again/` : "/register-interest/"}
-            className="flex min-h-[116px] flex-col gap-2 rounded-2xl border border-sage bg-mint px-[18px] py-4 transition hover:border-leaf"
-          >
-            <h3 className="text-lg font-semibold sm:text-xl">Book again</h3>
-            <p className="text-[13px] leading-[1.45] text-muted">
-              {site.bookingEnabled
-                ? "Your recent tasks, one tap to repeat."
-                : "Coming soon: repeat a task you've booked before in one tap. Register interest to be first."}
-            </p>
-          </Link>
-        </div>
-      </Container>
-
-
-      <Container className="grid gap-6 py-12 md:grid-cols-3">
-        {[
-          ["Vetted agents", "ID, police report, references and an interview before the first job. Rated after every job."],
-          ["Proof of every visit", "Start photo with a location check, a task checklist, and finish photos and notes sent to you."],
-          ["Money held safely", "You pay upfront, but the agent is paid only after the job is confirmed, or 48 hours after it's done."],
-        ].map(([t, d]) => (
-          <div key={t} className="rounded-2xl border border-line bg-white p-6">
-            <h2 className="text-lg font-semibold">{t}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">{d}</p>
-          </div>
-        ))}
-        <p className="md:col-span-3">
-          <Link href="/trust-and-safety/" className="font-semibold text-leaf hover:underline">How we keep your family safe →</Link>
-        </p>
-      </Container>
-
-      <section className="bg-forest py-12 text-white">
-        <Container className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
+    <div className="hb" id="home">
+      {/* Hero */}
+      <section className="hero">
+        <HeroCarousel />
+        <div className="container hero-grid">
           <div>
-            <h2 className="text-2xl font-bold sm:text-3xl">Be first to book when we launch</h2>
-            <p className="mt-2 text-white/80">Register your interest and tell us where you need help. We&apos;ll let you know as soon as booking opens.</p>
+            <div className="eyebrow">For Sri Lankans living abroad</div>
+            <h1>We&apos;ve got things covered back home.</h1>
+            <p className="lead">
+              Vetted local agents across Sri Lanka for parent check-ins, home care, property upkeep, and paperwork—with a door-code check and photo proof on every visit.
+            </p>
+            <div className="hero-actions">
+              <a className="btn btn-light" href="#request">
+                Request help or join waitlist ↗
+              </a>
+              <ReportButton className="btn btn-ghost-light">See a sample visit report</ReportButton>
+            </div>
+            <div className="hero-badges">
+              <span>
+                <strong>✓</strong> Screened local agents
+              </span>
+              <span>
+                <strong>✓</strong> 4-digit door ID code
+              </span>
+              <span>
+                <strong>✓</strong> Agent paid only after you confirm
+              </span>
+            </div>
           </div>
-          <BookButton label="Book a task" className="bg-clay hover:!bg-[#b35d43]" />
-        </Container>
+
+          {/* Side card: hidden for now (site.showHeroPromoCard). The spot is kept for future promotions. */}
+          {site.showHeroPromoCard && (
+            <div className="hero-visual" style={{ display: "flex" }}>
+              <div className="floating-proof">
+                <div className="proof-top">
+                  <span className="badge-verified">● Visit Completed · Kandy</span>
+                  <span className="proof-code">ID #4829</span>
+                </div>
+                <p>&quot;Amma visited, prescriptions collected from the pharmacy, and garden gate locked.&quot;</p>
+                <ReportButton className="">See the full photo report →</ReportButton>
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
-      <Container className="py-12">
-        <h2 className="text-2xl font-bold sm:text-3xl">Common questions</h2>
-        <dl className="mt-6 grid gap-6 md:grid-cols-2">
-          {faqs.slice(3, 7).map((f) => (
-            <div key={f.q}>
-              <dt className="font-semibold">{f.q}</dt>
-              <dd className="mt-1.5 text-sm leading-6 text-muted">{f.a}</dd>
+      {/* Urgent help strip */}
+      <div className="urgent-bar">
+        <div className="container urgent-inner">
+          <div className="urgent-tag">
+            <span className="pulse-dot" /> URGENT HELP PRIORITY
+          </div>
+          <div className="urgent-text">Parent not answering the phone · Hospital bystander · Family emergency or funeral support</div>
+          <UrgentLink />
+        </div>
+      </div>
+
+      {/* Services */}
+      <section id="services">
+        <div className="container">
+          <div className="section-head explorer-head">
+            <h2>What do you need help with?</h2>
+          </div>
+          <ServiceExplorer />
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="soft">
+        <div className="container">
+          <div className="section-head center">
+            <div className="eyebrow">Simple &amp; accountable</div>
+            <h2>Four steps from abroad to your doorstep.</h2>
+            <p className="lead">Every task follows a strict verification loop so neither you nor your family ever has to guess.</p>
+          </div>
+          <div className="steps-grid">
+            {steps.map(([n, t, d]) => (
+              <div key={n} className="step-card">
+                <div className="step-num">{n}</div>
+                <h3>{t}</h3>
+                <p>{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Door-code safety */}
+      <section id="trust">
+        <div className="container split">
+          <div>
+            <div className="eyebrow">Confidence from a distance</div>
+            <h2>How your parents know the person at the gate is genuine.</h2>
+            <p className="lead">
+              Sending someone to your family home requires real safeguards—not vague promises. Before any visit, your loved ones receive a message with the agent&apos;s photo and a unique code.
+            </p>
+            <ul className="check-list">
+              <li>
+                <strong>Agent screening:</strong> ID check, police clearance report, references, and an interview before the first job.
+              </li>
+              <li>
+                <strong>Doorstep Verification:</strong> Family asks for the 4-digit code from their welcome message before opening the gate.
+              </li>
+              <li>
+                <strong>Photo proof:</strong> Start photo upon arrival, itemized checklist, and finish photos sent straight to you.
+              </li>
+              <li>
+                <strong>Payment protection:</strong> Your payment is held and released to the agent only once the job is confirmed done.
+              </li>
+            </ul>
+            <ReportButton className="btn btn-primary">Preview a complete visit report ↗</ReportButton>
+          </div>
+          <FamilyAlert />
+        </div>
+      </section>
+
+      {/* Three guarantees */}
+      <section className="dark">
+        <div className="container">
+          <div className="section-head center">
+            <div className="eyebrow" style={{ color: "var(--gold-light)" }}>
+              Built for peace of mind
             </div>
-          ))}
-        </dl>
-        <Link href="/faq/" className="mt-6 inline-block font-semibold text-leaf hover:underline">All FAQs →</Link>
-      </Container>
-    </>
+            <h2>Accountability at every step.</h2>
+            <p className="lead">Designed specifically for diaspora families managing responsibilities across time zones.</p>
+          </div>
+          <div className="trust-grid">
+            {guarantees.map(([icon, t, d]) => (
+              <div key={t} className="trust-item">
+                <div className="icon-box">{icon}</div>
+                <h3>{t}</h3>
+                <p className="muted">{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Sample prices */}
+      <section id="pricing" className="soft">
+        <div className="container">
+          <div className="section-head center">
+            <div className="eyebrow">Transparent sample pricing</div>
+            <h2>Know what to expect before you book.</h2>
+            <p className="lead">Sample prices will be confirmed before booking opens. Switch currency to view approximate equivalents.</p>
+          </div>
+          <PriceCards />
+          <p className="center muted" style={{ fontSize: "0.8rem", marginTop: 20 }}>
+            Sample prices exclude third-party receipts (e.g., medicines, groceries, government stamp fees), which are billed at actuals with photo receipts.
+          </p>
+        </div>
+      </section>
+
+      {/* FAQs */}
+      <section id="faqs">
+        <div className="container">
+          <div className="section-head center">
+            <div className="eyebrow">Good to know</div>
+            <h2>Common questions, answered.</h2>
+          </div>
+          <FaqList />
+        </div>
+      </section>
+
+      {/* Request / early access */}
+      <section id="request" className="soft">
+        <div className="container split" style={{ alignItems: "start" }}>
+          <div>
+            <div className="eyebrow">Get started</div>
+            <h2>Tell us what needs taking care of back home.</h2>
+            <p className="lead">
+              Whether you have an immediate task or want early access when booking opens in your family&apos;s town, share a few details and our team will get back to you as soon as we can.
+            </p>
+            <div style={{ marginTop: 28, padding: 20, background: "var(--white)", border: "1px solid var(--line)", borderRadius: 16 }}>
+              <strong style={{ display: "block", marginBottom: 4 }}>Live in Sri Lanka &amp; want to help?</strong>
+              <span className="muted" style={{ fontSize: "0.9rem" }}>
+                We are looking for reliable local agents.{" "}
+              </span>
+              <AgentApplyLink />
+            </div>
+          </div>
+          <RequestForm />
+        </div>
+      </section>
+
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: homeFaqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        }}
+      />
+    </div>
   );
 }

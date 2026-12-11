@@ -21,21 +21,31 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
   "Tasks & Pricing" spreadsheet). Pages are generated from this file.
 - `src/data/faqs.ts` – FAQs (also sent to Google as FAQ structured data).
 - `src/components/BookButton.tsx` – the ONLY place that shows or hides booking.
+- `src/data/homeServices.ts` – home page task section (categories, tasks, preview
+  details). Kept as one list so it can later come from the database.
+- `src/data/homeFaqs.ts` – home page questions.
+- `src/app/page.tsx` + `src/components/hb/` – home page, site header and footer,
+  built from the approved design preview. Their styles are in
+  `src/styles/hb.css` (every rule is scoped to `.hb`).
 
 ## Brand
-- Colours are Tailwind tokens in `src/app/globals.css` (`forest`, `pine`,
-  `leaf`, `mint`, `clay`, `ember`, `blush`, `ink`, `muted`, `line`, `paper`).
-  Use the tokens, not raw hex values.
-- Fonts: Inter (body), Plus Jakarta Sans (headings, `font-display`).
-- Logo: `src/app/icon.png` + "HANDS BEYOND / at home" wordmark (`Logo.tsx`).
+- Home page, header and footer use the design variables in `src/styles/hb.css`
+  (`--green`, `--gold`, `--ivory`, `--ink`, `--muted`, `--line` …).
+- Other pages use Tailwind tokens in `src/app/globals.css` (`forest`, `pine`,
+  `leaf`, `mint`, `clay`, `ember`, `blush`, `ink`, `muted`, `line`, `paper`),
+  matched to the same palette. Use the tokens, not raw hex values.
+- Fonts: DM Sans (body), DM Serif Display (large headings on the home page).
+- Wordmark: "HANDSBEYOND" in the header and footer.
 
 ## Never do
 - Never show a Book button directly; always use `<BookButton>`.
 - Never put secrets (service-role keys, passwords) in code or in
   `NEXT_PUBLIC_*` variables. Only the Supabase anon key is allowed.
 - Never present sample prices as final; keep the "sample" wording.
-- Keep the home page (Urgent banner + 7 group tiles + Book again tile) fitting
-  on one 1366×768 desktop screen.
+- Keep the home hero and the "What do you need help with?" section each
+  fitting on one laptop screen (about 1366×650 of visible page).
+- Don't add unconfirmed claims (e.g. "police-vetted", "escrow", response times,
+  named cities, ratings). Home prices are $0 until the team confirms them.
 
 ## Checks before saving to GitHub
 `npm run lint` and `npm run build` must both pass.
