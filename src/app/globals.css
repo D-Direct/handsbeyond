@@ -1,22 +1,23 @@
 @import "tailwindcss";
 
-/* Brand colours and fonts (from the Hands Beyond Figma design). */
+/* Brand colours and fonts (matched to the approved home page design, see src/styles/hb.css). */
 @theme {
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-jakarta), var(--font-inter), sans-serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: var(--font-dm-sans), system-ui, sans-serif;
+  --font-serif: var(--font-dm-serif), Georgia, serif;
 
-  --color-forest: #0d2218;   /* darkest green: header, footer */
-  --color-pine: #1b4332;     /* primary buttons */
-  --color-leaf: #2d6a4f;     /* links, accents */
-  --color-mint: #e8f0eb;     /* light green: Book again tile */
-  --color-sage: #9dbfae;     /* light green border */
+  --color-forest: #173326;   /* darkest green: header, footer */
+  --color-pine: #244c3a;     /* primary buttons */
+  --color-leaf: #32634d;     /* links, accents */
+  --color-mint: #eff4f0;     /* light green: Book again tile */
+  --color-sage: #dce5dc;     /* light green border */
   --color-clay: #c86d51;     /* warm accent */
-  --color-ember: #9a4529;    /* urgent text (accessible on light) */
-  --color-blush: #fbefe9;    /* urgent banner background */
-  --color-paper: #fafafa;    /* page background */
-  --color-ink: #14211b;      /* body text */
-  --color-muted: #4a5751;    /* secondary text */
-  --color-line: #d9dcd7;     /* borders */
+  --color-ember: #9e3b2b;    /* urgent text (accessible on light) */
+  --color-blush: #fdf4f2;    /* urgent banner background */
+  --color-paper: #fcfbf8;    /* page background */
+  --color-ink: #26302b;      /* body text */
+  --color-muted: #5f6b64;    /* secondary text */
+  --color-line: #e5e2d7;     /* borders */
 }
 
 @layer base {

@@ -25,6 +25,12 @@ export const site = {
   /** Where Book buttons go when the switch is on (built in Phase 3). */
   bookingPath: "/book",
 
+  /**
+   * Home page hero side card ("Visit Completed · Kandy"). Hidden for now;
+   * the spot is kept for future promotions. Set to true to show it.
+   */
+  showHeroPromoCard: false,
+
   /** Currency shown on sample prices, e.g. "LKR 12,000". */
   currency: "LKR",
   /** Service fee shown in the pricing guide (example only). */
