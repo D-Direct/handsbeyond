@@ -10,11 +10,11 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Which areas do you cover?",
-    a: "We will start with a pilot area and expand across Sri Lanka. Register your interest with your area so we know where to go next.",
+    a: "We are starting in a few major cities and adding more areas as our local agent network grows. Register your interest with your area so we know where to go next.",
   },
   {
     q: "How are agents screened?",
-    a: "Every agent is checked before their first job: identity check, police report, references and an interview. Agents are rated after every job.",
+    a: "Every agent is checked before their first job: identity check, references and an interview. Agents are rated after every job.",
   },
   {
     q: "How do I know the job was done?",

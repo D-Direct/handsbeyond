@@ -30,7 +30,7 @@ export default function JoinAsAgent() {
         ))}
       </div>
       <p className="mb-4 max-w-3xl text-sm text-muted">
-        To keep families safe, every agent passes an identity check, police report, references and an interview before their first job.
+        To keep families safe, we check your ID and references and meet you for an interview before your first job. You&apos;ll also upload a police clearance report in the agent app.
       </p>
       <div className="max-w-3xl"><InterestForm role="agent" /></div>
     </Container>
