@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Tag, inputCls } from "@/components/ui";
-import { loadUsers, updateUser, type UserRow } from "@/lib/data";
+import { deleteUser, loadUsers, updateUser, type UserRow } from "@/lib/data";
 import { dateTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { errorText } from "@/lib/supabase";
@@ -42,6 +42,8 @@ function Users() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ id: string; text: string; run: () => Promise<void> } | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -163,6 +165,31 @@ function Users() {
                   onClick={() => run(u.id + "on", () => updateUser(u.id, { is_active: true }), `Access turned back on for ${nameOf(u)}.`)}>
                   Turn access on
                 </Button>
+              )}
+
+              {!me && u.role !== "admin" && u.role !== "coordinator" && (
+                <Button kind="danger" onClick={() => { setDeleting(u.id); setTyped(""); setConfirm(null); }}>
+                  Delete…
+                </Button>
+              )}
+
+              {deleting === u.id && (
+                <div className="flex w-full flex-col gap-2 rounded-xl border border-[#e2b8af] bg-blush px-3 py-3 text-sm text-ember">
+                  <p>
+                    <b>Delete {nameOf(u)} completely?</b> This removes the login and everything that belongs only to it
+                    {u.role === "customer" ? ": their details, family & places and all their bookings" : ": their agent profile, tasks, areas and job offers"}.
+                    It cannot be undone. Use this only for test or dummy accounts; for real people, turn off access instead.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label htmlFor={`del-${u.id}`} className="text-ink">Type DELETE to confirm</label>
+                    <div className="w-32"><input id={`del-${u.id}`} className={`${inputCls} h-9`} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" /></div>
+                    <Button kind="danger" disabled={typed.trim() !== "DELETE"} busy={busy === u.id + "del"}
+                      onClick={() => run(u.id + "del", async () => { await deleteUser(u.id); setDeleting(null); }, `${nameOf(u)} was deleted.`)}>
+                      Delete completely
+                    </Button>
+                    <Button kind="plain" onClick={() => setDeleting(null)}>Cancel</Button>
+                  </div>
+                </div>
               )}
 
               {confirm?.id === u.id && (

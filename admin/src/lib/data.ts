@@ -141,3 +141,9 @@ export async function updateUser(id: string, patch: Partial<Pick<UserRow, "role"
   const { error } = await supabase.from("profiles").update(patch).eq("id", id);
   if (error) throw error;
 }
+
+/** Removes a test or dummy login and everything that belongs only to it. The database refuses if money is involved. */
+export async function deleteUser(id: string) {
+  const { error } = await supabase.rpc("admin_delete_user", { p_user: id });
+  if (error) throw error;
+}
