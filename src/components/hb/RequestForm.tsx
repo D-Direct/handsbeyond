@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { site } from "@/config/site";
 import type { RequestPrefill } from "@/lib/hbEvents";
+import { useFamilyPlaces } from "@/lib/useFamilyPlaces";
+import { languageLabel, nearestAgentArea } from "@/data/familyPlaces";
+import { PersonFields } from "./PersonFields";
+import { PlaceFields } from "./PlaceFields";
 
 /**
  * Home page request / early-access form.
@@ -45,6 +49,30 @@ export function RequestForm() {
   const [name, setName] = useState("");
   const category = useRef<HTMLSelectElement>(null);
   const details = useRef<HTMLTextAreaElement>(null);
+  // Who is this for, and where (PREVIEW: sample saved people and places).
+  const { parties, places, addParty, addPlace } = useFamilyPlaces();
+  const [forId, setForId] = useState("");
+  const [atId, setAtId] = useState("");
+  const [pickErr, setPickErr] = useState(false);
+  const person = parties.find((p) => p.id === forId);
+  const place = places.find((l) => l.id === atId);
+
+  // Coming from Family & Places: /?for=p1&at=l1#request
+  useEffect(() => {
+    // Read after the first paint (the page is pre-built without the address bar).
+    const timer = window.setTimeout(() => {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("for")) setForId(q.get("for")!);
+      if (q.get("at")) setAtId(q.get("at")!);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const pickPerson = (id: string) => {
+    setForId(id);
+    const p = parties.find((x) => x.id === id);
+    if (p && p.place_ids.length && !atId) setAtId(p.place_ids[0]);
+  };
 
   // Filled in by "Request this task", "Request urgent help" and "Apply as an agent".
   useEffect(() => {
@@ -62,15 +90,23 @@ export function RequestForm() {
     const f = new FormData(e.currentTarget);
     if (f.get("website")) return setStatus("done"); // spam trap
     const task = String(f.get("category") || "");
+    const isAgent = task === "agent";
+    if (!isAgent && (!person || !place)) {
+      setPickErr(true);
+      return;
+    }
+    const forWhom = !isAgent && person && place
+      ? `For: ${person.full_name} (${person.relationship}, ${person.phone}, ${languageLabel[person.preferred_language]})\nAt: ${place.label}, ${place.address_line} (pin ${place.lat}, ${place.lng})${place.landmarks ? `\nDirections: ${place.landmarks}` : ""}\n`
+      : "";
     const row = {
       role: task === "agent" ? "agent" : "customer",
       name: String(f.get("name") || "").trim(),
       email: String(f.get("email") || "").trim(),
       phone: String(f.get("phone") || "").trim() || null,
       country: String(f.get("country") || "").trim() || null,
-      area: String(f.get("location") || "").trim() || null,
+      area: place ? place.address_line : null,
       task: task === "agent" ? null : task || null,
-      message: String(f.get("details") || "").trim() || null,
+      message: (forWhom + String(f.get("details") || "").trim()).trim() || null,
       consent: f.get("consent") === "on",
       source_page: window.location.pathname,
     };
@@ -138,9 +174,71 @@ export function RequestForm() {
           </select>
         </div>
         <div className="field">
-          <label htmlFor="location">Town / District in Sri Lanka</label>
-          <input id="location" name="location" type="text" placeholder="e.g., Nugegoda, Kandy, Galle" required />
+          <label htmlFor="for-whom">Who is this for?</label>
+          <select id="for-whom" value={forId} onChange={(e) => pickPerson(e.target.value)}>
+            <option value="">Choose a person…</option>
+            {parties.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.full_name} ({p.relationship})
+              </option>
+            ))}
+            <option value="new">+ Someone new</option>
+          </select>
+          {person && (
+            <small className="muted">
+              {person.phone} · {languageLabel[person.preferred_language]}
+            </small>
+          )}
         </div>
+        {forId === "new" && (
+          <div className="field full fp-inline">
+            <PersonFields
+              places={places}
+              saveLabel="Add this person"
+              onCancel={() => setForId("")}
+              onSave={(p) => {
+                const np = addParty(p);
+                setForId(np.id);
+                if (np.place_ids.length) setAtId(np.place_ids[0]);
+              }}
+            />
+          </div>
+        )}
+        <div className="field full">
+          <label htmlFor="where">Where should the agent go?</label>
+          <select id="where" value={atId} onChange={(e) => setAtId(e.target.value)}>
+            <option value="">Choose a place…</option>
+            {places.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}: {l.address_line}
+              </option>
+            ))}
+            <option value="new">+ A new place (drop a map pin)</option>
+          </select>
+          {place && (
+            <small className="muted">
+              📍 Pinned · {nearestAgentArea(place)}
+            </small>
+          )}
+        </div>
+        {atId === "new" && (
+          <div className="field full fp-inline">
+            <PlaceFields
+              others={places}
+              saveLabel="Add this place"
+              onCancel={() => setAtId("")}
+              onSave={(p) => setAtId(addPlace(p).id)}
+            />
+          </div>
+        )}
+        {pickErr && (!person || !place) && (
+          <p className="field full fp-err" role="alert">
+            Please choose who this is for and where the agent should go.
+          </p>
+        )}
+        <p className="field full fp-hint" style={{ marginTop: -6 }}>
+          Preview: the lists show sample people and places, as a signed-in customer would see their own. <Link href="/family-and-places/" style={{ color: "var(--green)", fontWeight: 700 }}>Manage Family &amp; Places →</Link>
+        </p>
         <div className="field full">
           <label htmlFor="details">Task details &amp; preferred timing</label>
           <textarea
