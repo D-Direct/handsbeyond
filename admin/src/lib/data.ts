@@ -1,0 +1,108 @@
+import { supabase } from "./supabase";
+import type { Agent, Booking } from "./types";
+
+const BOOKING_FIELDS = `
+  id, reference, status, scheduled_start, scheduled_end, is_urgent, notes, scope, agent_id, task_id, created_at, cancelled_reason,
+  tasks ( id, name_en, offer_reply_minutes ),
+  customers ( full_name, email, phone, country ),
+  receiving_parties ( full_name, relationship, phone, preferred_language, notes ),
+  places ( label, address_line, lat, lng, landmarks, town_id, district_id, towns ( name_en, district_id ), districts ( name_en ) ),
+  agents ( full_name, phone ),
+  booking_offers ( id, agent_id, sent_at, reply_by, response, responded_at, proposed_amount, reason, agents ( full_name ) )
+`;
+
+export async function loadBookings(): Promise<Booking[]> {
+  const { data, error } = await supabase
+    .from("bookings")
+    .select(BOOKING_FIELDS)
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  return (data as unknown as Booking[]) || [];
+}
+
+const AGENT_FIELDS = `
+  id, full_name, phone, status, available, languages, home_lat, home_lng, rating_avg, rating_count, created_at,
+  profiles!agents_profile_id_fkey ( email ),
+  agent_tasks ( task_id, approval_status, tasks ( name_en ) ),
+  agent_areas ( district_id, town_id, districts ( name_en ), towns ( name_en ) )
+`;
+
+export async function loadAgents(): Promise<Agent[]> {
+  const { data, error } = await supabase.from("agents").select(AGENT_FIELDS).order("full_name");
+  if (error) throw error;
+  return (data as unknown as Agent[]) || [];
+}
+
+/** Does this agent do this task, and cover the job's place? */
+export function fit(agent: Agent, b: Booking) {
+  const doesTask = agent.agent_tasks.some((t) => t.task_id === b.task_id && t.approval_status === "approved");
+  const p = b.places;
+  const district = p ? p.district_id ?? p.towns?.district_id ?? null : null;
+  const coversArea = !!p && agent.agent_areas.some((a) => a.district_id === district && (a.town_id == null || a.town_id === p.town_id));
+  return { doesTask, coversArea };
+}
+
+/**
+ * Sends the job to one agent. Any other waiting offer for this job is taken
+ * back first, so only one agent is asked at a time. The job then shows in
+ * that agent's app, where they accept or say no.
+ */
+export async function assignJob(b: Booking, agentId: string) {
+  const others = b.booking_offers.filter((o) => o.response === "waiting" && o.agent_id !== agentId).map((o) => o.id);
+  if (others.length) {
+    const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).in("id", others);
+    if (error) throw error;
+  }
+  const mins = b.tasks?.offer_reply_minutes;
+  const replyBy = mins ? new Date(Date.now() + mins * 60000).toISOString() : null;
+  const { error } = await supabase.from("booking_offers").upsert(
+    {
+      booking_id: b.id, agent_id: agentId, sent_at: new Date().toISOString(), reply_by: replyBy,
+      response: "waiting", responded_at: null, proposed_amount: null, reason: null,
+    },
+    { onConflict: "booking_id,agent_id" },
+  );
+  if (error) throw error;
+  if (b.status !== "offered") {
+    const { error: e2 } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "offered", p_reason: "Sent to an agent by admin" });
+    if (e2) throw e2;
+  }
+}
+
+/** Takes back a waiting offer; the job goes back to "Needs an agent". */
+export async function withdrawOffer(b: Booking, offerId: string) {
+  const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).eq("id", offerId);
+  if (error) throw error;
+  const stillWaiting = b.booking_offers.some((o) => o.id !== offerId && o.response === "waiting");
+  if (b.status === "offered" && !stillWaiting) {
+    const { error: e2 } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "requested", p_reason: "Offer taken back by admin" });
+    if (e2) throw e2;
+  }
+}
+
+export async function cancelJob(b: Booking, reason: string) {
+  const { error } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "cancelled", p_reason: reason || "Cancelled by admin" });
+  if (error) throw error;
+  const waiting = b.booking_offers.filter((o) => o.response === "waiting").map((o) => o.id);
+  if (waiting.length) await supabase.from("booking_offers").update({ response: "withdrawn" }).in("id", waiting);
+}
+
+export async function setAgentStatus(agentId: string, status: Agent["status"], adminId: string) {
+  const patch: Record<string, unknown> = { status };
+  if (status === "approved") {
+    patch.approved_at = new Date().toISOString();
+    patch.approved_by = adminId;
+  }
+  const { error } = await supabase.from("agents").update(patch).eq("id", agentId);
+  if (error) throw error;
+}
+
+export async function setAgentTask(agentId: string, taskId: number, approval: "approved" | "refused", adminId: string) {
+  const { error } = await supabase
+    .from("agent_tasks")
+    .update({ approval_status: approval, approved_by: adminId })
+    .eq("agent_id", agentId)
+    .eq("task_id", taskId);
+  if (error) throw error;
+}

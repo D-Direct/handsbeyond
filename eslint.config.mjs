@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The admin app has its own lint settings (see admin/).
+    "admin/**",
   ]),
 ]);
 

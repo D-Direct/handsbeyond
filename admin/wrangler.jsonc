@@ -1,0 +1,14 @@
+// Cloudflare Workers settings for the admin app (admin.handsbeyond.com).
+// A separate Worker from the website and the agent app: it serves only this folder's ./out.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "handsbeyond-admin",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // Needed for pull request preview addresses.
+  "previews": {}
+}
