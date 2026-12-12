@@ -48,7 +48,7 @@ create type public.document_type    as enum ('nic', 'police_clearance', 'referen
 
 -- Keeps updated_at current on every change.
 create or replace function public.touch_updated_at() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   new.updated_at := now();
   return new;
@@ -699,7 +699,7 @@ $$;
 
 -- Straight-line distance in km between two map points (no PostGIS needed).
 create or replace function public.distance_km(lat1 numeric, lng1 numeric, lat2 numeric, lng2 numeric)
-returns numeric language sql immutable as $$
+returns numeric language sql immutable set search_path = public as $$
   select round((6371 * 2 * asin(sqrt(
            power(sin(radians(lat2 - lat1) / 2), 2) +
            cos(radians(lat1)) * cos(radians(lat2)) *
@@ -725,7 +725,7 @@ create trigger on_auth_user_created after insert on auth.users
 -- staff control (roles, approvals, ratings). The dashboard and the service
 -- key have no logged-in user (auth.uid() is null) and are not affected.
 create or replace function public.guard_profile() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   if auth.uid() is not null and not public.is_admin()
      and (new.role is distinct from old.role or new.is_active is distinct from old.is_active) then
@@ -737,7 +737,7 @@ create trigger guard_profile before update on public.profiles
   for each row execute function public.guard_profile();
 
 create or replace function public.guard_agent() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   if auth.uid() is not null and not public.is_staff() then
     if tg_op = 'INSERT' then
@@ -757,7 +757,7 @@ create trigger guard_agent before insert or update on public.agents
 
 -- An agent picking a task that needs approval starts as pending.
 create or replace function public.guard_agent_task() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   if auth.uid() is not null and not public.is_staff() then
     if tg_op = 'INSERT' then
@@ -776,7 +776,7 @@ create trigger guard_agent_task before insert or update on public.agent_tasks
 
 -- An agent replying to an offer can change only the reply fields.
 create or replace function public.guard_offer() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = public as $$
 begin
   if auth.uid() is not null and not public.is_staff() then
     if (new.booking_id, new.agent_id, new.sent_at, new.reply_by, new.accepted_by_customer)
@@ -1117,3 +1117,5 @@ grant execute on function public.agent_job_details(uuid) to authenticated;
 grant execute on function public.distance_km(numeric, numeric, numeric, numeric) to anon, authenticated;
 revoke execute on function public.set_booking_status(uuid, public.booking_status, text) from anon, public;
 revoke execute on function public.agent_job_details(uuid) from anon, public;
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.log_new_booking() from public, anon, authenticated;
