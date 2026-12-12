@@ -576,3 +576,18 @@ html, .hb { overflow-x: clip; }
 }
 .hb .hero .hero-visual { display: none; }
 .hb .container { max-width: none; }
+
+/* Where we work (coverage strip) */
+.hb .coverage { padding: clamp(36px, 6vh, 64px) 0; border-top: 1px solid var(--line); }
+.hb .coverage-inner { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(20px, 4vw, 64px); align-items: center; }
+.hb .coverage-text h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); margin: 8px 0 8px; }
+.hb .coverage-text p { margin: 0; }
+.hb .coverage-list { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+.hb .coverage-tag { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); font-weight: 700; font-size: 0.92rem; color: var(--ink); }
+.hb .coverage-tag.live { background: var(--green-tint); border-color: var(--green-soft); }
+.hb .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--green); flex: none; vertical-align: middle; }
+.hb .dot.live, .hb .coverage-tag.live .dot { background: var(--green); }
+.hb .coverage-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-size: 0.84rem; color: var(--muted); }
+.hb .coverage-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.hb .coverage-legend a { color: var(--green); font-weight: 700; }
+@media (max-width: 960px) { .hb .coverage-inner { grid-template-columns: 1fr; } }

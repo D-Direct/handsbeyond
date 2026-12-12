@@ -9,6 +9,7 @@ import { FaqList } from "@/components/hb/FaqList";
 import { homeFaqs } from "@/data/homeFaqs";
 import { RequestForm } from "@/components/hb/RequestForm";
 import { AgentApplyLink } from "@/components/hb/AgentApplyLink";
+import { CoverageStrip } from "@/components/hb/CoverageStrip";
 import { JsonLd } from "@/components/JsonLd";
 
 const steps = [
@@ -19,7 +20,7 @@ const steps = [
 ];
 
 const guarantees = [
-  ["ID", "Screened agents", "Agents go through an ID check, a police clearance report, reference checks and an interview before their first job."],
+  ["ID", "Screened agents", "Agents go through an ID check, reference checks and an interview before their first job."],
   ["📷", "Start & finish photo proof", "Arrival photos, completed task checklists, and clear wrap-up notes sent to your phone."],
   ["🔒", "Payment held until confirmed", "You pay upfront to lock the booking, but the agent is paid only after you confirm completion or 48 hours pass with no issue."],
 ];
@@ -93,6 +94,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Where we work */}
+      <CoverageStrip />
+
       {/* How it works */}
       <section id="how" className="soft">
         <div className="container">
@@ -124,7 +128,7 @@ export default function Home() {
             </p>
             <ul className="check-list">
               <li>
-                <strong>Agent screening:</strong> ID check, police clearance report, references, and an interview before the first job.
+                <strong>Agent screening:</strong> ID check, references, and an interview before the first job.
               </li>
               <li>
                 <strong>Doorstep Verification:</strong> Family asks for the 4-digit code from their welcome message before opening the gate.

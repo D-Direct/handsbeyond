@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 const items = [
-  ["Screened agents", "Every agent passes an identity check, police report, references and an interview before their first job. They are rated after every job, and low ratings are reviewed by a person."],
+  ["Screened agents", "Every agent passes an identity check, references and an interview before their first job. They are rated after every job, and low ratings are reviewed by a person."],
   ["Consent first", "Before the first visit, the person receiving help gets a welcome message: who we are, who booked, and a request for permission for visits and photos. Nobody turns up unannounced."],
   ["ID code at the door", "Before each visit, the person receiving help gets the agent's photo and a short ID code. They ask for the code before opening the door."],
   ["Proof of every visit", "Agents take a start photo with a location check on arrival, follow a checklist, and send finish photos and notes. Receipts are uploaded for anything bought."],
