@@ -12,13 +12,20 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 - Hosted on **Cloudflare Workers** static assets (free tier), configured in
   `wrangler.jsonc` (serves `out/`). No server code: no API routes,
   no server actions, no `cookies()`/`headers()`, no `runtime` exports.
-- Supabase (Singapore region) only for the Register interest form, called
-  from the browser with the public anon key (insert-only table, see `supabase/`).
+- Supabase (Singapore region), project `byhjxzjzpmqxiiemxxgg`, shared with the
+  agent app. Only the public (publishable/anon) key is used; access is controlled
+  by row-level security in the database.
+  - Build time: `scripts/fetch-catalog.mjs` (npm `prebuild`) saves task groups,
+    tasks, highlights, sample prices and coverage to
+    `src/data/catalog.generated.json`. Don't edit that file by hand.
+  - Browser: customer sign-in (`src/lib/useAuth.ts`), Family & Places
+    (`src/lib/useFamilyPlaces.ts`), booking requests (`RequestForm.tsx`) and the
+    `interest` table (`supabase/interest.sql`), via `src/lib/supabase.ts`.
 
 ## Where things live
 - `src/config/site.ts` – site name, URL, email, currency, **booking switch**.
-- `src/data/services.ts` – task groups, tasks, sample prices (from the
-  "Tasks & Pricing" spreadsheet). Pages are generated from this file.
+- `src/data/services.ts` – types and helpers for task groups and tasks; the data
+  itself comes from the database (see above). Pages are generated from it.
 - `src/data/faqs.ts` – FAQs (also sent to Google as FAQ structured data).
 - `src/components/BookButton.tsx` – the ONLY place that shows or hides booking.
 - `src/data/homeServices.ts` – home page task section (categories, tasks, preview

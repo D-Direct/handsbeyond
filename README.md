@@ -13,7 +13,7 @@ npm run dev        # open http://localhost:3000
 ## Common changes (no coding needed)
 | I want to… | Edit |
 |---|---|
-| Change a sample price or task wording | `src/data/services.ts` |
+| Change a sample price, task wording or coverage area | Supabase Table Editor (`tasks`, `task_highlights`, `task_groups`, `towns`), then redeploy in Cloudflare |
 | Add or edit an FAQ | `src/data/faqs.ts` |
 | Change the contact email or site address | `src/config/site.ts` |
 | Turn booking buttons on | Cloudflare setting `NEXT_PUBLIC_BOOKING_ENABLED=true`, then redeploy |
@@ -23,15 +23,34 @@ Booking buttons are **off** by default. While off, every "Book" button becomes
 "Register interest". To turn them on later, set `NEXT_PUBLIC_BOOKING_ENABLED`
 to `true` in Cloudflare and redeploy.
 
-## Register interest form
-1. In Supabase (Singapore region), open **SQL Editor**, paste
-   `supabase/interest.sql` and click **Run**.
-2. Copy **Project URL** and the **anon public** key from
-   Project Settings > API into Cloudflare as `NEXT_PUBLIC_SUPABASE_URL` and
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then redeploy.
-3. New sign-ups appear in Supabase > Table Editor > `interest`.
+## Database (Supabase)
+The site uses the Hands Beyond Supabase project (Singapore) in two ways:
 
-Until this is done, the form shows a friendly error with the contact email.
+1. **When the site is built**, `scripts/fetch-catalog.mjs` reads task groups,
+   tasks, "what's included" points, sample prices and coverage areas, and saves
+   them to `src/data/catalog.generated.json`. The pages are built from that file,
+   so Google sees normal pages. After changing these in Supabase, **redeploy**
+   in Cloudflare (Workers & Pages > handsbeyond > Deployments) to publish them.
+   If the database can't be reached during a build, the last saved copy is used.
+2. **In the visitor's browser**, for customer accounts:
+   - Sign in / Create account (`/sign-in/`) with email and password
+     (Google sign-in too, once switched on, see below).
+   - My account (`/account/`): details and the customer's requests.
+   - Family & Places (`/family-and-places/`): saved people and places.
+   - Home page request form: saves a booking request (status "requested").
+   - Register interest and "Join as a local agent": the `interest` table
+     (`supabase/interest.sql`).
+
+What each visitor can see or change is enforced by the database's row-level
+security rules, so the public key in `src/config/site.ts` is safe to publish.
+
+### Turning on Google sign-in
+1. Google Cloud Console: create an OAuth client (Web application) with the
+   redirect URL shown in Supabase > Authentication > Sign In / Providers > Google.
+2. Paste its Client ID and Secret into that Supabase page and enable Google.
+3. Supabase > Authentication > URL Configuration: Site URL
+   `https://handsbeyond.com`, and add `https://handsbeyond.com/**` to Redirect URLs.
+4. Cloudflare: set `NEXT_PUBLIC_GOOGLE_SIGN_IN=true` and redeploy.
 
 ## Deploy to Cloudflare (Workers)
 The repository includes `wrangler.jsonc`, which tells Cloudflare to serve the

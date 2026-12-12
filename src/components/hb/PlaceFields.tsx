@@ -7,17 +7,23 @@ import { nearestAgentArea, placeTypeLabel, type Place, type PlaceType } from "@/
 type NewPlace = Omit<Place, "id">;
 
 /** Fields for adding a place, with a map pin. Not a <form>, so it can sit inside another form. */
-export function PlaceFields({ others, onSave, onCancel, saveLabel = "Save place" }: { others: Place[]; onSave: (p: NewPlace) => void; onCancel?: () => void; saveLabel?: string }) {
+export function PlaceFields({ others, onSave, onCancel, saveLabel = "Save place" }: { others: Place[]; onSave: (p: NewPlace) => void | Promise<void>; onCancel?: () => void; saveLabel?: string }) {
   const [label, setLabel] = useState("");
   const [type, setType] = useState<PlaceType>("home");
   const [addr, setAddr] = useState("");
   const [landmarks, setLandmarks] = useState("");
   const [pin, setPin] = useState<LatLng | null>(null);
   const [err, setErr] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const save = () => {
+  const save = async () => {
     if (!label.trim() || !addr.trim() || !pin) return setErr(true);
-    onSave({ label: label.trim(), place_type: type, address_line: addr.trim(), lat: +pin.lat.toFixed(6), lng: +pin.lng.toFixed(6), landmarks: landmarks.trim() || undefined });
+    setBusy(true);
+    try {
+      await onSave({ label: label.trim(), place_type: type, address_line: addr.trim(), lat: +pin.lat.toFixed(6), lng: +pin.lng.toFixed(6), landmarks: landmarks.trim() || undefined });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -63,8 +69,8 @@ export function PlaceFields({ others, onSave, onCancel, saveLabel = "Save place"
             Cancel
           </button>
         )}
-        <button type="button" className="btn btn-primary btn-sm" onClick={save}>
-          {saveLabel}
+        <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={busy}>
+          {busy ? "Saving…" : saveLabel}
         </button>
       </div>
     </div>

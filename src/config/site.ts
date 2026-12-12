@@ -31,6 +31,21 @@ export const site = {
    */
   showHeroPromoCard: false,
 
+  /**
+   * Database (Supabase, Singapore). The publishable key is designed to be
+   * public: what visitors can read or change is controlled by the database's
+   * row-level security rules. Never put a secret or service-role key here.
+   */
+  supabaseUrl: (process.env.NEXT_PUBLIC_SUPABASE_URL || "https://byhjxzjzpmqxiiemxxgg.supabase.co").replace(/\/$/, ""),
+  supabaseKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_5zWnCtKTHnYs4AVeMgOH9w_t8bUGWeE",
+
+  /**
+   * "Continue with Google" on the sign-in page. Turn on once Google sign-in is
+   * set up in Supabase (Authentication > Sign In / Providers > Google), by
+   * setting NEXT_PUBLIC_GOOGLE_SIGN_IN=true in Cloudflare and redeploying.
+   */
+  googleSignIn: process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "true",
+
   /** Currency shown on sample prices, e.g. "LKR 12,000". */
   currency: "LKR",
   /** Service fee shown in the pricing guide (example only). */

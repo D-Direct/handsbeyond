@@ -7,11 +7,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Family & Places (PREVIEW with sample data; becomes a signed-in page later). */
+/** Family & Places: the signed-in customer's saved people and places. */
 export default function FamilyAndPlaces() {
   return (
     <div className="hb">
-      <div className="fp-note">Preview of the signed-in customer page. Sample names and places; anything you add stays in this browser tab only.</div>
       <section className="fp-page">
         <div className="container">
           <h1 className="fp-title">Family &amp; Places</h1>

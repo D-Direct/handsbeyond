@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ReportButton } from "./ReportButton";
+import { useAuth } from "@/lib/useAuth";
 
 const links = [
   { href: "/#services", label: "Services" },
@@ -16,6 +17,8 @@ const links = [
 export function SiteHeader() {
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
+  const { user } = useAuth();
+  const account = user ? { href: "/account/", label: "My account" } : { href: "/sign-in/", label: "Sign in" };
   return (
     <div className="hb contents">
       <header>
@@ -32,6 +35,9 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="nav-actions">
+            <Link className="nav-account" href={account.href}>
+              {account.label}
+            </Link>
             <ReportButton className="btn btn-outline btn-sm">Sample report</ReportButton>
             <Link className="btn btn-primary btn-sm" href="/#request">
               Request help ↗
@@ -47,6 +53,9 @@ export function SiteHeader() {
               {l.label}
             </Link>
           ))}
+          <Link href={account.href} onClick={close}>
+            {account.label}
+          </Link>
           <Link className="btn btn-primary" href="/#request" onClick={close}>
             Request help ↗
           </Link>

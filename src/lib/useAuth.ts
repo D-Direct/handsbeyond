@@ -1,0 +1,99 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+import type { User } from "@supabase/supabase-js";
+import { db } from "./supabase";
+
+/** The signed-in customer's row in the `customers` table. */
+export type Customer = {
+  id: string;
+  profile_id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  country: string | null;
+  marketing_consent: boolean;
+};
+
+export type AuthState = {
+  /** false until we know whether someone is signed in. */
+  ready: boolean;
+  user: User | null;
+  /** null when signed in but the customer details haven't been filled in yet (e.g. first Google sign-in). */
+  customer: Customer | null;
+};
+
+let state: AuthState = { ready: false, user: null, customer: null };
+const listeners = new Set<() => void>();
+let started = false;
+
+function set(next: AuthState) {
+  state = next;
+  listeners.forEach((l) => l());
+}
+
+async function loadCustomer(user: User | null) {
+  if (!user) return set({ ready: true, user: null, customer: null });
+  const { data } = await db()
+    .from("customers")
+    .select("id, profile_id, full_name, email, phone, country, marketing_consent")
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  // Keep a row we just created if this read started before it was saved.
+  const kept = state.customer?.profile_id === user.id ? state.customer : null;
+  set({ ready: true, user, customer: (data as Customer | null) ?? kept });
+}
+
+function start() {
+  if (started) return;
+  started = true;
+  db().auth.onAuthStateChange((event, session) => {
+    // Run outside the auth callback, as the Supabase docs advise.
+    if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+      setTimeout(() => loadCustomer(session?.user ?? null), 0);
+    }
+  });
+}
+
+/** Re-read the customer row, e.g. after saving details. */
+export function refreshCustomer() {
+  return loadCustomer(state.user);
+}
+
+const server: AuthState = { ready: false, user: null, customer: null };
+
+/** Who is signed in, and their customer details. */
+export function useAuth(): AuthState {
+  useEffect(start, []);
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => state,
+    () => server,
+  );
+}
+
+/** Create the customer row for a newly signed-up (or first-time Google) user. */
+export async function createCustomer(user: User, d: { full_name: string; phone: string; country: string; marketing_consent?: boolean }) {
+  const { data, error } = await db()
+    .from("customers")
+    .insert({
+      profile_id: user.id,
+      full_name: d.full_name,
+      email: user.email ?? null,
+      phone: d.phone || null,
+      country: d.country || null,
+      marketing_consent: !!d.marketing_consent,
+    })
+    .select("id, profile_id, full_name, email, phone, country, marketing_consent")
+    .single();
+  if (error) throw error;
+  set({ ready: true, user, customer: data as Customer });
+  return data as Customer;
+}
+
+export async function signOut() {
+  await db().auth.signOut();
+}

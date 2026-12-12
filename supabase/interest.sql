@@ -1,5 +1,6 @@
--- Waitlist / "Register interest" table for the Phase 1 website.
--- Run this once in Supabase: SQL Editor > New query > paste > Run.
+-- Waitlist / "Register interest" table for the website (also used by
+-- "Join as a local agent" on the home page request form).
+-- Applied to the live database in December 2026; kept here for reference.
 -- Anyone visiting the website can ADD a row, but nobody can READ rows
 -- through the website. You see the entries in Supabase > Table Editor.
 
@@ -20,13 +21,21 @@ create table if not exists public.interest (
 
 alter table public.interest enable row level security;
 
--- Website visitors (the "anon" role) may only insert, and only with consent ticked.
+-- Website visitors (signed in or not) may only insert, and only with consent ticked.
 drop policy if exists "Website can add interest" on public.interest;
 create policy "Website can add interest"
   on public.interest for insert
-  to anon
+  to anon, authenticated
   with check (consent = true);
 
--- No select/update/delete policies: the public website cannot read or change rows.
-revoke select, update, delete on public.interest from anon;
-grant insert on public.interest to anon;
+-- Staff (coordinators and admins) can read the list in the admin tools.
+drop policy if exists "Staff read interest" on public.interest;
+create policy "Staff read interest"
+  on public.interest for select
+  to authenticated
+  using (public.is_staff());
+
+-- The public website cannot read, change or delete rows.
+revoke all on public.interest from anon, authenticated;
+grant insert on public.interest to anon, authenticated;
+grant select on public.interest to authenticated;
