@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The agent app has its own lint settings (see agent/).
+    "agent/**",
   ]),
 ]);
 

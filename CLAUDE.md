@@ -28,6 +28,10 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
   built from the approved design preview. Their styles are in
   `src/styles/hb.css` (every rule is scoped to `.hb`).
 
+- `agent/` – the separate agent web app (agent.handsbeyond.com): its own
+  Next.js project, Cloudflare Worker and checks. See `agent/README.md`.
+  Its database functions are in `supabase/agent_app.sql`.
+
 ## Brand
 - Home page, header and footer use the design variables in `src/styles/hb.css`
   (`--green`, `--gold`, `--ivory`, `--ink`, `--muted`, `--line` …).
