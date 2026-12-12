@@ -24,6 +24,9 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 - `src/data/homeServices.ts` – home page task section (categories, tasks, preview
   details). Kept as one list so it can later come from the database.
 - `src/data/homeFaqs.ts` – home page questions.
+- `supabase/schema.sql` + `supabase/seed.sql` – the main database (tables,
+  access rules, starting data) for the apps, from the database plan doc.
+  Run once in the Supabase SQL Editor. The website does not use them yet.
 - `src/app/page.tsx` + `src/components/hb/` – home page, site header and footer,
   built from the approved design preview. Their styles are in
   `src/styles/hb.css` (every rule is scoped to `.hb`).
