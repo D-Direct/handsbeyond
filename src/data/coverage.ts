@@ -1,7 +1,7 @@
 /**
  * "Where we work": areas shown on the home page.
  *
- * For now this is a hand-kept list (EXAMPLES until the team confirms them).
+ * For now this is a hand-kept list (Colombo and Kandy to start).
  * Later it can be built from registered agents' preferred areas, e.g. an area
  * becomes "live" once enough approved agents work there.
  *
@@ -16,8 +16,6 @@ export type CoverageArea = {
 };
 
 export const coverageAreas: CoverageArea[] = [
-  { name: "Colombo & suburbs", status: "soon" },
+  { name: "Colombo", status: "soon" },
   { name: "Kandy", status: "soon" },
-  { name: "Galle", status: "soon" },
-  { name: "Negombo", status: "soon" },
 ];
