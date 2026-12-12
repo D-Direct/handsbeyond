@@ -34,6 +34,9 @@ Phase 1 is manual assignment only. Automatic assignment is phase 2.
    `d-direct/handsbeyond`. Project name `handsbeyond-admin`, root directory
    `admin`, build command `npm run build`, deploy command
    `npx wrangler deploy`. Add the build variables from `.env.example`.
+   Until this app is merged into `main`, the Worker's production branch is
+   set to the app's working branch (Settings > Builds > Production branch).
+   Switch it back to `main` after the merge.
    When approved, add the custom domain `admin.handsbeyond.com` under the
    Worker's Settings > Domains & Routes.
 
