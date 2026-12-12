@@ -19,6 +19,23 @@ export function authMessage(e: { message?: string } | null | undefined) {
   return "Sorry, something went wrong. Please try again, or email us at " + site.email + ".";
 }
 
+/**
+ * Admins use the same sign-in as customers. If the person who just signed in
+ * is an admin, send them to the admin site, passing the session in the part
+ * of the address after "#" (never sent to any server) so they don't have to
+ * sign in again. Returns true when it is sending them there.
+ */
+async function goToAdminIfAdmin(): Promise<boolean> {
+  const { data: s } = await db().auth.getSession();
+  const session = s.session;
+  if (!session) return false;
+  const { data } = await db().from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+  if ((data as { role?: string } | null)?.role !== "admin") return false;
+  const hash = new URLSearchParams({ access_token: session.access_token, refresh_token: session.refresh_token });
+  window.location.replace(`${site.adminUrl}/login/#${hash.toString()}`);
+  return true;
+}
+
 export function SignInForm() {
   const { ready, user } = useAuth();
   const [mode, setMode] = useState<Mode>("signin");
@@ -36,7 +53,10 @@ export function SignInForm() {
 
   // Already signed in: go on.
   useEffect(() => {
-    if (ready && user && !busy) window.location.replace(nextPath());
+    if (!ready || !user || busy) return;
+    goToAdminIfAdmin().then((admin) => {
+      if (!admin) window.location.replace(nextPath());
+    });
   }, [ready, user, busy]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -66,6 +86,7 @@ export function SignInForm() {
           country: String(f.get("country") || "").trim(),
         });
       }
+      if (await goToAdminIfAdmin()) return;
       window.location.replace(nextPath());
     } catch (e2) {
       setErr(authMessage(e2 as { message?: string }));

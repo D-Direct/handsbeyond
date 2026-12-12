@@ -44,7 +44,7 @@ export default function Login() {
             <Field id="password" label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             {err && <Notice kind="error">{err}</Notice>}
             <Button type="submit" busy={busy} className="min-h-11">Sign in</Button>
-            <p className="text-xs text-muted">Use the same email and password as your handsbeyond.com account. Only logins with the admin role can see anything here.</p>
+            <p className="text-xs text-muted">Use the same email and password as your handsbeyond.com account. Signing in on handsbeyond.com also brings you here. Only logins with the admin role can see anything here.</p>
           </Card>
         </form>
       )}

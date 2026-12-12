@@ -46,7 +46,16 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setReady(true);
       return;
     }
-    supabase.auth.getSession().then(({ data }) => load(data.session));
+    // Coming from the website's sign-in: the session is passed after "#".
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const access_token = hash.get("access_token");
+    const refresh_token = hash.get("refresh_token");
+    if (access_token && refresh_token) {
+      window.history.replaceState(null, "", window.location.pathname);
+      supabase.auth.setSession({ access_token, refresh_token }).then(({ data }) => load(data.session));
+    } else {
+      supabase.auth.getSession().then(({ data }) => load(data.session));
+    }
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       // Deferred: database calls made inside this callback can stall the client.
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") setTimeout(() => load(s), 0);
