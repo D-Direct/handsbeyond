@@ -46,6 +46,13 @@ export const site = {
    */
   googleSignIn: process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "true",
 
+  /**
+   * The team's admin site. When an admin signs in on this website they are
+   * sent there, already signed in. Change with NEXT_PUBLIC_ADMIN_URL in
+   * Cloudflare once admin.handsbeyond.com is set up.
+   */
+  adminUrl: (process.env.NEXT_PUBLIC_ADMIN_URL || "https://handsbeyond-admin.handsbeyond.workers.dev").replace(/\/$/, ""),
+
   /** Currency shown on sample prices, e.g. "LKR 12,000". */
   currency: "LKR",
   /** Service fee shown in the pricing guide (example only). */
