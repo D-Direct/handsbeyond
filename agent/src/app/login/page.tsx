@@ -18,7 +18,7 @@ function toE164(raw: string) {
 
 export default function Login() {
   const { t, lang, setLang } = useLang();
-  const { session } = useSession();
+  const { session, reload } = useSession();
   const router = useRouter();
   const [who, setWho] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -75,6 +75,7 @@ export default function Login() {
       return setErr(t("wrongLogin"));
     }
     await saveLanguage();
+    await reload();
     setBusy(false);
     router.replace("/");
   }
@@ -93,6 +94,7 @@ export default function Login() {
       return setErr(errorText(error));
     }
     await saveLanguage();
+    await reload();
     setBusy(false);
     router.replace("/");
   }

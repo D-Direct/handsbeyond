@@ -23,9 +23,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [agent, setAgent] = useState<Agent | null>(null);
 
+  // Session, profile and agent are set together, so no screen sees a logged-in
+  // user without their agent record (which would send them to sign-up).
   const load = useCallback(async (s: Session | null) => {
-    setSession(s);
     if (!s) {
+      setSession(null);
       setProfile(null);
       setAgent(null);
       setReady(true);
@@ -39,6 +41,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         .eq("profile_id", s.user.id)
         .maybeSingle(),
     ]);
+    setSession(s);
     setProfile((p as Profile) || null);
     setAgent((a as Agent) || null);
     setReady(true);
@@ -52,7 +55,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
     supabase.auth.getSession().then(({ data }) => load(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") load(s);
+      // Deferred: database calls made inside this callback can stall the client.
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") setTimeout(() => load(s), 0);
       else if (s) setSession(s);
     });
     return () => sub.subscription.unsubscribe();
