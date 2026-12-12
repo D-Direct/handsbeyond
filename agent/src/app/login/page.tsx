@@ -23,6 +23,7 @@ export default function Login() {
   const [who, setWho] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const [pass, setPass] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -47,6 +48,37 @@ export default function Login() {
     setSentTo(target);
   }
 
+  async function saveLanguage() {
+    const { data } = await supabase.auth.getUser();
+    if (data.user) await supabase.from("profiles").update({ app_language: lang }).eq("id", data.user.id);
+  }
+
+  /**
+   * Stop-gap login until an email sender is set up: email + the 6-digit code
+   * the team gives agents. The code is the account's password, saved on the
+   * first login (needs "Confirm email" off in Supabase).
+   */
+  async function withCode(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setBusy(true);
+    const email = who.trim().toLowerCase();
+    const password = pass.trim();
+    const res = await supabase.auth.signInWithPassword({ email, password });
+    let ok = !res.error && Boolean(res.data.session);
+    if (res.error && /invalid login/i.test(res.error.message)) {
+      const made = await supabase.auth.signUp({ email, password, options: { data: { role: "agent" } } });
+      ok = !made.error && Boolean(made.data.session);
+    }
+    if (!ok) {
+      setBusy(false);
+      return setErr(t("wrongLogin"));
+    }
+    await saveLanguage();
+    setBusy(false);
+    router.replace("/");
+  }
+
   async function verify(e: React.FormEvent) {
     e.preventDefault();
     if (!sentTo) return;
@@ -60,8 +92,7 @@ export default function Login() {
       setBusy(false);
       return setErr(errorText(error));
     }
-    const { data } = await supabase.auth.getUser();
-    if (data.user) await supabase.from("profiles").update({ app_language: lang }).eq("id", data.user.id);
+    await saveLanguage();
     setBusy(false);
     router.replace("/");
   }
@@ -87,7 +118,19 @@ export default function Login() {
         <p className="text-[13px] text-muted">{t("changeLater")}</p>
       </Card>
 
-      {!sentTo ? (
+      {loginMethod === "code" ? (
+        <form onSubmit={withCode}>
+          <Card className="flex flex-col gap-3">
+            <Field id="who" label={t("email")} type="email" inputMode="email" autoComplete="email" placeholder="name@example.com"
+              required value={who} onChange={(e) => setWho(e.target.value)} />
+            <Field id="pass" label={t("loginCode")} type="password" inputMode="numeric" autoComplete="current-password"
+              required pattern="[0-9]{6}" maxLength={6} value={pass} onChange={(e) => setPass(e.target.value)} />
+            <p className="text-[13px] text-muted">{t("loginCodeHint")}</p>
+            {err && <Notice kind="error">{err}</Notice>}
+            <Button type="submit" busy={busy}>{t("verify")}</Button>
+          </Card>
+        </form>
+      ) : !sentTo ? (
         <form onSubmit={send}>
           <Card className="flex flex-col gap-3">
             {loginMethod === "phone" ? (
