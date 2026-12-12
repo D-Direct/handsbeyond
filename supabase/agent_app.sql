@@ -33,7 +33,8 @@ create policy "Agent files: own folder" on storage.objects for all to authentica
 drop policy if exists "Job photos: read" on storage.objects;
 create policy "Job photos: read" on storage.objects for select to authenticated
   using (bucket_id = 'job-photos'
-         and public.can_see_booking(((storage.foldername(name))[1])::uuid));
+         and exists (select 1 from public.bookings b
+                     where b.id::text = (storage.foldername(name))[1] and public.can_see_booking(b.id)));
 
 drop policy if exists "Job photos: assigned agent adds" on storage.objects;
 create policy "Job photos: assigned agent adds" on storage.objects for insert to authenticated
