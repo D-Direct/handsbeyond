@@ -1,63 +1,180 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
-import { sampleParties, samplePlaces, type Place, type ReceivingParty } from "@/data/familyPlaces";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import type { Place, ReceivingParty } from "@/data/familyPlaces";
+import { db } from "./supabase";
+import { useAuth } from "./useAuth";
 
 /**
- * PREVIEW store for people and places: starts from the sample data and keeps
- * additions in this browser tab (sessionStorage). Later this is replaced by
- * reading and writing the signed-in customer's rows in the database.
+ * People receiving help and places.
+ *  - Signed in: the customer's own rows in the database tables
+ *    receiving_parties, places and receiving_party_places.
+ *  - Not signed in (request form only): what the visitor adds is kept in this
+ *    browser tab as a draft, and saved to the database when they create
+ *    their account and send the request (see saveDrafts).
  */
-const KEY = "hb-family-places-preview";
-const EVENT = "hb:family-places";
+type State = { loadedFor: string | null; parties: ReceivingParty[]; places: Place[]; error: string };
+export type NewParty = Omit<ReceivingParty, "id">;
+export type NewPlace = Omit<Place, "id">;
 
-type State = { parties: ReceivingParty[]; places: Place[] };
+const DRAFT_KEY = "hb-family-places-draft";
+const empty: State = { loadedFor: null, parties: [], places: [], error: "" };
+let dbState: State = empty;
+let drafts: State | null = null;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
 
-const initial: State = { parties: sampleParties, places: samplePlaces };
-let cache: State | null = null;
-
-function read(): State {
-  if (cache) return cache;
+function readDrafts(): State {
+  if (drafts) return drafts;
   try {
-    const raw = sessionStorage.getItem(KEY);
-    cache = raw ? (JSON.parse(raw) as State) : initial;
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    drafts = raw ? { ...empty, ...(JSON.parse(raw) as Partial<State>) } : empty;
   } catch {
-    cache = initial;
+    drafts = empty;
   }
-  return cache;
+  return drafts;
 }
 
-function write(next: State) {
-  cache = next;
+function writeDrafts(next: State) {
+  drafts = next;
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(next));
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ parties: next.parties, places: next.places }));
   } catch {
     /* ignore */
   }
-  window.dispatchEvent(new Event(EVENT));
+  emit();
 }
 
-function subscribe(cb: () => void) {
-  window.addEventListener(EVENT, cb);
-  return () => window.removeEventListener(EVENT, cb);
+const PARTY_COLS = "id, full_name, relationship, phone, preferred_language, consent_status, receiving_party_places(place_id)";
+const PLACE_COLS = "id, label, place_type, address_line, lat, lng, landmarks";
+
+type PartyRow = Omit<ReceivingParty, "place_ids"> & { receiving_party_places: { place_id: string }[] };
+const toParty = ({ receiving_party_places, ...p }: PartyRow): ReceivingParty => ({
+  ...p,
+  relationship: p.relationship ?? "",
+  place_ids: receiving_party_places.map((r) => r.place_id),
+});
+const toPlace = (p: Place & { landmarks: string | null }): Place => ({ ...p, lat: Number(p.lat), lng: Number(p.lng), landmarks: p.landmarks ?? undefined });
+
+async function loadFromDb(customerId: string) {
+  const [pr, pl] = await Promise.all([
+    db().from("receiving_parties").select(PARTY_COLS).is("archived_at", null).order("created_at"),
+    db().from("places").select(PLACE_COLS).is("archived_at", null).order("created_at"),
+  ]);
+  dbState = {
+    loadedFor: customerId,
+    parties: ((pr.data ?? []) as PartyRow[]).map(toParty),
+    places: ((pl.data ?? []) as (Place & { landmarks: string | null })[]).map(toPlace),
+    error: pr.error || pl.error ? "Sorry, we couldn't load your saved people and places. Please refresh the page." : "",
+  };
+  emit();
+}
+
+async function insertParty(customerId: string, p: NewParty): Promise<ReceivingParty> {
+  const { data, error } = await db()
+    .from("receiving_parties")
+    .insert({ customer_id: customerId, full_name: p.full_name, relationship: p.relationship, phone: p.phone, preferred_language: p.preferred_language })
+    .select("id")
+    .single();
+  if (error) throw error;
+  if (p.place_ids.length) {
+    const links = p.place_ids.map((place_id) => ({ receiving_party_id: data.id, place_id }));
+    const res = await db().from("receiving_party_places").insert(links);
+    if (res.error) throw res.error;
+  }
+  return { ...p, id: data.id as string, consent_status: "not_asked" };
+}
+
+async function insertPlace(customerId: string, p: NewPlace): Promise<Place> {
+  const { data, error } = await db()
+    .from("places")
+    .insert({ customer_id: customerId, label: p.label, place_type: p.place_type, address_line: p.address_line, lat: p.lat, lng: p.lng, landmarks: p.landmarks ?? null })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return { ...p, id: data.id as string };
+}
+
+/**
+ * After a visitor creates their account from the request form: save the
+ * draft people and places they used, and return their new database ids
+ * (draft id -> database id).
+ */
+export async function saveDrafts(customerId: string, partyIds: string[], placeIds: string[]) {
+  const d = readDrafts();
+  const ids = new Map<string, string>();
+  for (const id of placeIds) {
+    const pl = d.places.find((x) => x.id === id);
+    if (pl) ids.set(id, (await insertPlace(customerId, pl)).id);
+  }
+  for (const id of partyIds) {
+    const p = d.parties.find((x) => x.id === id);
+    if (p) {
+      const place_ids = p.place_ids.map((x) => ids.get(x)).filter((x): x is string => !!x);
+      ids.set(id, (await insertParty(customerId, { ...p, place_ids })).id);
+    }
+  }
+  writeDrafts(empty);
+  await loadFromDb(customerId);
+  return ids;
 }
 
 export function useFamilyPlaces() {
-  const state = useSyncExternalStore(subscribe, read, () => initial);
+  const { ready, customer } = useAuth();
+  const customerId = customer?.id ?? null;
+  const state = useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => (customerId ? dbState : readDrafts()),
+    () => empty,
+  );
 
-  const addParty = useCallback((p: Omit<ReceivingParty, "id">) => {
-    const party = { ...p, id: `p${Date.now()}` };
-    const cur = read();
-    write({ ...cur, parties: [...cur.parties, party] });
-    return party;
-  }, []);
+  useEffect(() => {
+    if (customerId && dbState.loadedFor !== customerId) loadFromDb(customerId);
+  }, [customerId]);
 
-  const addPlace = useCallback((p: Omit<Place, "id">) => {
-    const place = { ...p, id: `l${Date.now()}` };
-    const cur = read();
-    write({ ...cur, places: [...cur.places, place] });
-    return place;
-  }, []);
+  const addParty = useCallback(
+    async (p: NewParty) => {
+      if (!customerId) {
+        const party = { ...p, id: `draft-p${Date.now()}` };
+        const cur = readDrafts();
+        writeDrafts({ ...cur, parties: [...cur.parties, party] });
+        return party;
+      }
+      const party = await insertParty(customerId, p);
+      dbState = { ...dbState, parties: [...dbState.parties, party] };
+      emit();
+      return party;
+    },
+    [customerId],
+  );
 
-  return { ...state, addParty, addPlace };
+  const addPlace = useCallback(
+    async (p: NewPlace) => {
+      if (!customerId) {
+        const place = { ...p, id: `draft-l${Date.now()}` };
+        const cur = readDrafts();
+        writeDrafts({ ...cur, places: [...cur.places, place] });
+        return place;
+      }
+      const place = await insertPlace(customerId, p);
+      dbState = { ...dbState, places: [...dbState.places, place] };
+      emit();
+      return place;
+    },
+    [customerId],
+  );
+
+  return {
+    /** false until we know who is signed in and their lists have loaded. */
+    loaded: ready && (!customerId || state.loadedFor === customerId),
+    signedIn: !!customerId,
+    parties: state.parties,
+    places: state.places,
+    error: state.error,
+    addParty,
+    addPlace,
+  };
 }

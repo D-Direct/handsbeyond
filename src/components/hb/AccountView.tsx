@@ -1,0 +1,222 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { site } from "@/config/site";
+import { db } from "@/lib/supabase";
+import { createCustomer, refreshCustomer, signOut, useAuth, type Customer } from "@/lib/useAuth";
+import { nextPath } from "@/lib/nextPath";
+
+type Booking = {
+  id: string;
+  reference: string;
+  status: string;
+  scheduled_start: string;
+  is_urgent: boolean;
+  tasks: { name_en: string } | null;
+  receiving_parties: { full_name: string } | null;
+  places: { label: string } | null;
+};
+
+/** Plain-English booking status (database enum booking_status). */
+const statusLabel: Record<string, string> = {
+  requested: "Request received",
+  offered: "Finding an agent",
+  awaiting_customer: "Waiting for you",
+  confirmed: "Confirmed",
+  on_the_way: "Agent on the way",
+  in_progress: "In progress",
+  done: "Done",
+  closed: "Closed",
+  disputed: "Under review",
+  cancelled: "Cancelled",
+  no_agent_found: "No agent found",
+};
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" }) + " (Sri Lanka time)";
+
+/** Name, WhatsApp number and country. Used for first-time details and for edits. */
+function DetailsForm({ initial, onDone, submitLabel }: { initial: Partial<Customer>; onDone: (d: { full_name: string; phone: string; country: string }) => Promise<void>; submitLabel: string }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setBusy(true);
+    setErr("");
+    try {
+      await onDone({
+        full_name: String(f.get("name") || "").trim(),
+        phone: String(f.get("phone") || "").trim(),
+        country: String(f.get("country") || "").trim(),
+      });
+    } catch {
+      setErr(`Sorry, that didn't save. Please try again, or email us at ${site.email}.`);
+    }
+    setBusy(false);
+  }
+  return (
+    <form onSubmit={onSubmit} className="form-grid acct-form">
+      <div className="field full">
+        <label htmlFor="name">Your full name</label>
+        <input id="name" name="name" defaultValue={initial.full_name ?? ""} autoComplete="name" required />
+      </div>
+      <div className="field">
+        <label htmlFor="phone">WhatsApp number</label>
+        <input id="phone" name="phone" type="tel" defaultValue={initial.phone ?? ""} autoComplete="tel" required placeholder="+65 / +44 / +61 / +1" />
+      </div>
+      <div className="field">
+        <label htmlFor="country">Where you live now</label>
+        <input id="country" name="country" defaultValue={initial.country ?? ""} autoComplete="country-name" placeholder="e.g., Singapore" />
+      </div>
+      {err && (
+        <p className="field full fp-err" role="alert">
+          {err}
+        </p>
+      )}
+      <div className="field full">
+        <button className="btn btn-primary" type="submit" disabled={busy}>
+          {busy ? "Saving…" : submitLabel}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function AccountView() {
+  const { ready, user, customer } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [bookings, setBookings] = useState<Booking[] | null>(null);
+
+  useEffect(() => {
+    if (!customer) return;
+    db()
+      .from("bookings")
+      .select("id, reference, status, scheduled_start, is_urgent, tasks(name_en), receiving_parties(full_name), places(label)")
+      .eq("customer_id", customer.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => setBookings((data as unknown as Booking[]) ?? []));
+  }, [customer]);
+
+  if (!ready) return <p className="muted">Loading…</p>;
+
+  if (!user)
+    return (
+      <div className="form-card acct-card">
+        <p style={{ marginTop: 0 }}>Please sign in to see your account.</p>
+        <Link className="btn btn-primary" href="/sign-in/?next=/account/">
+          Sign in or create an account
+        </Link>
+      </div>
+    );
+
+  // Signed in for the first time (e.g. with Google): ask for the remaining details.
+  if (!customer) {
+    const meta = user.user_metadata as { full_name?: string; name?: string };
+    return (
+      <div className="form-card acct-card">
+        <h2 className="acct-h">Finish setting up your account</h2>
+        <p className="muted">Signed in as {user.email}. We just need a few details so agents and our team can reach you.</p>
+        <DetailsForm
+          initial={{ full_name: meta.full_name ?? meta.name ?? "" }}
+          submitLabel="Save and continue"
+          onDone={async (d) => {
+            await createCustomer(user, d);
+            const next = nextPath("/account/");
+            if (next !== "/account/") window.location.replace(next);
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="acct-grid">
+      <section className="form-card acct-card" aria-labelledby="acct-details">
+        <div className="acct-head">
+          <h2 id="acct-details" className="acct-h">
+            Your details
+          </h2>
+          {!editing && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditing(true)}>
+              Edit
+            </button>
+          )}
+        </div>
+        {editing ? (
+          <DetailsForm
+            initial={customer}
+            submitLabel="Save changes"
+            onDone={async (d) => {
+              const { error } = await db()
+                .from("customers")
+                .update({ full_name: d.full_name, phone: d.phone || null, country: d.country || null })
+                .eq("id", customer.id);
+              if (error) throw error;
+              await refreshCustomer();
+              setEditing(false);
+            }}
+          />
+        ) : (
+          <dl className="acct-dl">
+            <dt>Name</dt>
+            <dd>{customer.full_name}</dd>
+            <dt>Email</dt>
+            <dd>{customer.email ?? user.email}</dd>
+            <dt>WhatsApp</dt>
+            <dd>{customer.phone || "—"}</dd>
+            <dt>Lives in</dt>
+            <dd>{customer.country || "—"}</dd>
+          </dl>
+        )}
+        <div className="fp-actions" style={{ justifyContent: "flex-start" }}>
+          <Link className="btn btn-outline btn-sm" href="/family-and-places/">
+            Family &amp; Places →
+          </Link>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={async () => {
+              await signOut();
+              window.location.replace("/");
+            }}
+          >
+            Sign out
+          </button>
+        </div>
+      </section>
+
+      <section className="form-card acct-card" aria-labelledby="acct-requests">
+        <div className="acct-head">
+          <h2 id="acct-requests" className="acct-h">
+            Your requests
+          </h2>
+          <Link className="btn btn-primary btn-sm" href="/#request">
+            New request ↗
+          </Link>
+        </div>
+        {bookings === null ? (
+          <p className="muted">Loading…</p>
+        ) : bookings.length === 0 ? (
+          <p className="muted">No requests yet.</p>
+        ) : (
+          <ul className="acct-list">
+            {bookings.map((b) => (
+              <li key={b.id}>
+                <b>{b.tasks?.name_en ?? "Request"}</b>
+                {b.is_urgent && <span className="fp-tag warn">Urgent</span>}
+                <span className="fp-tag">{statusLabel[b.status] ?? b.status}</span>
+                <span className="fp-sub">
+                  {b.reference} · {when(b.scheduled_start)}
+                  {b.receiving_parties ? ` · for ${b.receiving_parties.full_name}` : ""}
+                  {b.places ? ` · at ${b.places.label}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

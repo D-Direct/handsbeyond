@@ -22,16 +22,29 @@ const consentTag: Record<ReceivingParty["consent_status"], [string, string]> = {
   refused: ["Declined visits", " warn"],
 };
 
-/** Family & Places: saved people receiving help and places (preview with sample data). */
+/** Family & Places: the signed-in customer's saved people receiving help and places. */
 export function FamilyPlacesBoard() {
-  const { parties, places, addParty, addPlace } = useFamilyPlaces();
-  const [selP, setSelP] = useState<string | null>("p1");
-  const [selL, setSelL] = useState<string | null>("l1");
+  const { loaded, signedIn, parties, places, error, addParty, addPlace } = useFamilyPlaces();
+  const [selP, setSelP] = useState<string | null>(null);
+  const [selL, setSelL] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"person" | "place" | null>(null);
   const [msg, setMsg] = useState("");
+  const [saveErr, setSaveErr] = useState("");
 
-  const person = parties.find((p) => p.id === selP);
-  const place = places.find((l) => l.id === selL);
+  // Nothing picked yet: start with the first person and their usual place.
+  const person = parties.find((p) => p.id === selP) ?? parties[0];
+  const place = places.find((l) => l.id === selL) ?? places.find((l) => person?.place_ids.includes(l.id)) ?? places[0];
+
+  if (!loaded) return <p className="muted">Loading…</p>;
+  if (!signedIn)
+    return (
+      <div className="form-card acct-card">
+        <p style={{ marginTop: 0 }}>Sign in to see and save the people receiving help and the places our agents travel to.</p>
+        <Link className="btn btn-primary" href="/sign-in/?next=/family-and-places/">
+          Sign in or create an account
+        </Link>
+      </div>
+    );
 
   const pickPerson = (p: ReceivingParty) => {
     setSelP(p.id);
@@ -40,6 +53,7 @@ export function FamilyPlacesBoard() {
 
   return (
     <>
+      {error && <p className="fp-err" role="alert">{error}</p>}
       <div className="fp-grid">
         <section className="fp-card" aria-labelledby="fp-people">
           <div className="fp-card-head">
@@ -50,6 +64,7 @@ export function FamilyPlacesBoard() {
               + Add person
             </button>
           </div>
+          {parties.length === 0 && <p className="muted">No one saved yet. Add a parent, relative or tenant.</p>}
           {parties.map((p) => {
             const [tag, cls] = consentTag[p.consent_status];
             const usual = p.place_ids
@@ -57,7 +72,7 @@ export function FamilyPlacesBoard() {
               .filter(Boolean)
               .join(", ");
             return (
-              <button key={p.id} type="button" className={`fp-row${p.id === selP ? " sel" : ""}`} aria-pressed={p.id === selP} onClick={() => pickPerson(p)}>
+              <button key={p.id} type="button" className={`fp-row${p.id === person?.id ? " sel" : ""}`} aria-pressed={p.id === person?.id} onClick={() => pickPerson(p)}>
                 <span className="fp-av">{initials(p.full_name)}</span>
                 <span>
                   <b>{p.full_name}</b>
@@ -81,8 +96,9 @@ export function FamilyPlacesBoard() {
               + Add place
             </button>
           </div>
+          {places.length === 0 && <p className="muted">No places saved yet. Add a home or property with a map pin.</p>}
           {places.map((l) => (
-            <button key={l.id} type="button" className={`fp-row${l.id === selL ? " sel" : ""}`} aria-pressed={l.id === selL} onClick={() => setSelL(l.id)}>
+            <button key={l.id} type="button" className={`fp-row${l.id === place?.id ? " sel" : ""}`} aria-pressed={l.id === place?.id} onClick={() => setSelL(l.id)}>
               <span className="fp-pin" aria-hidden="true">
                 📍
               </span>
@@ -130,25 +146,36 @@ export function FamilyPlacesBoard() {
               <PersonFields
                 places={places}
                 onCancel={() => setDialog(null)}
-                onSave={(p) => {
-                  const np = addParty(p);
-                  setSelP(np.id);
-                  setDialog(null);
-                  setMsg(`${np.full_name} added. In the live app, they would now get a welcome message asking for consent.`);
+                onSave={async (p) => {
+                  setSaveErr("");
+                  try {
+                    const np = await addParty(p);
+                    setSelP(np.id);
+                    setDialog(null);
+                    setMsg(`${np.full_name} saved. Before the first visit, our team will send them a welcome message asking for their consent.`);
+                  } catch {
+                    setSaveErr("Sorry, that didn't save. Please try again.");
+                  }
                 }}
               />
             ) : (
               <PlaceFields
                 others={places}
                 onCancel={() => setDialog(null)}
-                onSave={(p) => {
-                  const nl = addPlace(p);
-                  setSelL(nl.id);
-                  setDialog(null);
-                  setMsg(`${nl.label} added with its map pin.`);
+                onSave={async (p) => {
+                  setSaveErr("");
+                  try {
+                    const nl = await addPlace(p);
+                    setSelL(nl.id);
+                    setDialog(null);
+                    setMsg(`${nl.label} saved with its map pin.`);
+                  } catch {
+                    setSaveErr("Sorry, that didn't save. Please try again.");
+                  }
                 }}
               />
             )}
+            {saveErr && <p className="fp-err" role="alert">{saveErr}</p>}
           </div>
         )}
       </div>

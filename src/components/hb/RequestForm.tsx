@@ -4,22 +4,24 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { site } from "@/config/site";
 import type { RequestPrefill } from "@/lib/hbEvents";
-import { useFamilyPlaces } from "@/lib/useFamilyPlaces";
+import { saveDrafts, useFamilyPlaces } from "@/lib/useFamilyPlaces";
+import { createCustomer, signOut, useAuth } from "@/lib/useAuth";
+import { db } from "@/lib/supabase";
+import { allGroups } from "@/data/services";
 import { languageLabel, nearestAgentArea } from "@/data/familyPlaces";
+import { authMessage } from "./SignInForm";
 import { PersonFields } from "./PersonFields";
 import { PlaceFields } from "./PlaceFields";
 
 /**
- * Home page request / early-access form.
- * Saves to the Supabase table `interest` (see supabase/interest.sql), the same
- * table as the Register interest page. Needs NEXT_PUBLIC_SUPABASE_URL and
- * NEXT_PUBLIC_SUPABASE_ANON_KEY (the anon key is safe to be public: the table
- * only allows adding rows, never reading them).
+ * Home page request form.
+ *  - Customers: saves a booking request in the database (table `bookings`,
+ *    status "requested"), for a saved person and place. Visitors who aren't
+ *    signed in create their account here in the same step.
+ *  - "Join as a local agent": saves to the `interest` table (no account).
  */
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-/** Options in "What do you need help with?". value is saved in the `task` column. */
+/** Options in "What do you need help with?" (task group slugs). */
 const options = [
   ["look-after-family", "Look after family (Welfare / Hospital / Care)"],
   ["look-after-my-home", "Look after my home (House check / Cleaning / Repairs)"],
@@ -27,6 +29,7 @@ const options = [
   ["run-an-errand", "Run an errand (Groceries / Medicine / Ship abroad)"],
   ["handle-paperwork", "Handle paperwork (Land Registry / Notary / Utilities)"],
   ["get-around", "Get around (Airport pickup / Driver for the day)"],
+  ["something-else", "Something else (tell us what you need)"],
   ["urgent-help", "Urgent help now"],
   ["agent", "Join as a local agent"],
 ] as const;
@@ -42,14 +45,26 @@ const aliases: Record<string, string> = {
   urgent: "urgent-help",
 };
 
+const isDraft = (id: string) => id.startsWith("draft-");
+
+/** "2026-12-20T10:00" typed as Sri Lanka time -> a full date-time for the database. */
+const sriLankaTime = (v: string) => new Date(`${v}:00+05:30`).toISOString();
+
+/** Today in Sri Lanka, as the earliest date the picker allows. */
+const minDate = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 16);
+
 type Status = "idle" | "sending" | "done" | "error";
 
 export function RequestForm() {
+  const { ready, user, customer } = useAuth();
   const [status, setStatus] = useState<Status>("idle");
+  const [errMsg, setErrMsg] = useState("");
   const [name, setName] = useState("");
-  const category = useRef<HTMLSelectElement>(null);
+  const [reference, setReference] = useState("");
+  const [groupSlug, setGroupSlug] = useState<string>(options[0][0]);
+  const [taskId, setTaskId] = useState<number | "">("");
   const details = useRef<HTMLTextAreaElement>(null);
-  // Who is this for, and where (PREVIEW: sample saved people and places).
+  // Who is this for, and where (the customer's saved people and places).
   const { parties, places, addParty, addPlace } = useFamilyPlaces();
   const [forId, setForId] = useState("");
   const [atId, setAtId] = useState("");
@@ -57,7 +72,13 @@ export function RequestForm() {
   const person = parties.find((p) => p.id === forId);
   const place = places.find((l) => l.id === atId);
 
-  // Coming from Family & Places: /?for=p1&at=l1#request
+  const isAgent = groupSlug === "agent";
+  const groupTasks = allGroups.find((g) => g.slug === groupSlug)?.tasks ?? [];
+  const task = groupTasks.find((t) => t.id === taskId) ?? groupTasks[0];
+  const needPerson = !!task?.needsPerson;
+  const needPlace = !!task?.needsPlace;
+
+  // Coming from Family & Places: /?for=<person>&at=<place>#request
   useEffect(() => {
     // Read after the first paint (the page is pre-built without the address bar).
     const timer = window.setTimeout(() => {
@@ -78,56 +99,110 @@ export function RequestForm() {
   useEffect(() => {
     const onPrefill = (e: Event) => {
       const p = (e as CustomEvent<RequestPrefill>).detail;
-      if (p.category && category.current) category.current.value = aliases[p.category] ?? p.category;
+      if (p.category) {
+        setGroupSlug(aliases[p.category] ?? p.category);
+        setTaskId("");
+      }
       if (p.details !== undefined && details.current) details.current.value = p.details;
     };
     window.addEventListener("hb:prefill", onPrefill);
     return () => window.removeEventListener("hb:prefill", onPrefill);
   }, []);
 
+  async function saveAgentInterest(f: FormData) {
+    const { error } = await db()
+      .from("interest")
+      .insert({
+        role: "agent",
+        name: String(f.get("name") || "").trim(),
+        email: String(f.get("email") || "").trim(),
+        phone: String(f.get("phone") || "").trim() || null,
+        country: String(f.get("country") || "").trim() || null,
+        message: String(f.get("details") || "").trim() || null,
+        consent: f.get("consent") === "on",
+        source_page: window.location.pathname,
+      });
+    if (error) throw error;
+  }
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     if (f.get("website")) return setStatus("done"); // spam trap
-    const task = String(f.get("category") || "");
-    const isAgent = task === "agent";
-    if (!isAgent && (!person || !place)) {
+    setErrMsg("");
+    setName(customer?.full_name ?? String(f.get("name") || "").trim());
+    if (isAgent) {
+      setStatus("sending");
+      try {
+        await saveAgentInterest(f);
+        setStatus("done");
+      } catch {
+        setStatus("error");
+      }
+      return;
+    }
+    if (!task || (needPerson && !person) || (needPlace && !place)) {
       setPickErr(true);
       return;
     }
-    const forWhom = !isAgent && person && place
-      ? `For: ${person.full_name} (${person.relationship}, ${person.phone}, ${languageLabel[person.preferred_language]})\nAt: ${place.label}, ${place.address_line} (pin ${place.lat}, ${place.lng})${place.landmarks ? `\nDirections: ${place.landmarks}` : ""}\n`
-      : "";
-    const row = {
-      role: task === "agent" ? "agent" : "customer",
-      name: String(f.get("name") || "").trim(),
-      email: String(f.get("email") || "").trim(),
-      phone: String(f.get("phone") || "").trim() || null,
-      country: String(f.get("country") || "").trim() || null,
-      area: place ? place.address_line : null,
-      task: task === "agent" ? null : task || null,
-      message: (forWhom + String(f.get("details") || "").trim()).trim() || null,
-      consent: f.get("consent") === "on",
-      source_page: window.location.pathname,
-    };
-    setName(row.name);
-    if (!SUPABASE_URL || !SUPABASE_KEY) {
-      console.warn("Request form: Supabase is not configured yet.", row);
-      return setStatus("error");
-    }
     setStatus("sending");
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/interest`, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal",
-        },
-        body: JSON.stringify(row),
-      });
-      setStatus(res.ok ? "done" : "error");
+      // 1. Account: create one if needed, then the customer details.
+      let u = user;
+      let c = customer;
+      if (!u) {
+        const { data, error } = await db().auth.signUp({
+          email: String(f.get("email") || "").trim(),
+          password: String(f.get("password") || ""),
+          options: { data: { name: String(f.get("name") || "").trim() } },
+        });
+        if (error) {
+          setErrMsg(authMessage(error));
+          return setStatus("error");
+        }
+        if (!data.user || !data.session) {
+          setErrMsg("Please check your email and click the link to confirm your address, then sign in to send your request.");
+          return setStatus("error");
+        }
+        u = data.user;
+      }
+      if (!c) {
+        c = await createCustomer(u, {
+          full_name: String(f.get("name") || "").trim(),
+          phone: String(f.get("phone") || "").trim(),
+          country: String(f.get("country") || "").trim(),
+        });
+      }
+      // 2. People and places added before signing up.
+      let partyId = person?.id ?? null;
+      let placeId = place?.id ?? null;
+      const draftP = partyId && isDraft(partyId) ? [partyId] : [];
+      const draftL = [placeId, ...(person?.place_ids ?? [])].filter((x): x is string => !!x && isDraft(x));
+      if (draftP.length || draftL.length) {
+        const ids = await saveDrafts(c.id, draftP, draftL);
+        if (partyId) partyId = ids.get(partyId) ?? partyId;
+        if (placeId) placeId = ids.get(placeId) ?? placeId;
+      }
+      // 3. The request itself. The id is made here because the database
+      // only lets a customer read a booking back once it has been saved.
+      const id = crypto.randomUUID();
+      const { error } = await db()
+        .from("bookings")
+        .insert({
+          id,
+          customer_id: c.id,
+          task_id: task.id,
+          receiving_party_id: partyId,
+          place_id: placeId,
+          scheduled_start: sriLankaTime(String(f.get("when"))),
+          is_urgent: groupSlug === "urgent-help",
+          notes: String(f.get("details") || "").trim() || null,
+          created_by: u.id,
+        });
+      if (error) throw error;
+      const saved = await db().from("bookings").select("reference").eq("id", id).maybeSingle();
+      setReference((saved.data?.reference as string | undefined) ?? "");
+      setStatus("done");
     } catch {
       setStatus("error");
     }
@@ -138,34 +213,81 @@ export function RequestForm() {
       <div className="form-card" role="status">
         <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 400, margin: "0 0 8px" }}>Thank you{name ? `, ${name}` : ""}.</h3>
         <p className="muted" style={{ margin: 0 }}>
-          We&apos;ve received your request. We confirm availability and exact cost before anything is booked.
+          {isAgent ? (
+            "We've received your details and will be in touch about joining as an agent."
+          ) : (
+            <>
+              We&apos;ve received your request{reference ? <> (reference <b>{reference}</b>)</> : null}. We confirm availability and exact cost before anything is booked.{" "}
+              <Link href="/account/" style={{ color: "var(--green)", fontWeight: 700 }}>
+                See your requests →
+              </Link>
+            </>
+          )}
         </p>
       </div>
     );
   }
 
+  // Contact details are only asked for when we don't have them yet.
+  const askContact = isAgent || !customer;
+  const askAccount = !isAgent && !user;
+
   return (
     <form className="form-card" id="request-form" onSubmit={onSubmit}>
       <div className="form-grid">
-        <div className="field">
-          <label htmlFor="name">Your name</label>
-          <input id="name" name="name" type="text" placeholder="e.g., Kasun Perera" autoComplete="name" required />
-        </div>
-        <div className="field">
-          <label htmlFor="country">Where you live now</label>
-          <input id="country" name="country" type="text" placeholder="e.g., Singapore, London, Melbourne" autoComplete="country-name" />
-        </div>
-        <div className="field">
-          <label htmlFor="email">Email address</label>
-          <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
-        </div>
-        <div className="field">
-          <label htmlFor="phone">WhatsApp number</label>
-          <input id="phone" name="phone" type="tel" placeholder="+65 / +44 / +61 / +1" autoComplete="tel" required />
-        </div>
+        {!isAgent && ready && customer && (
+          <p className="field full fp-hint" style={{ margin: 0 }}>
+            Requesting as <b>{customer.full_name}</b> ({customer.email ?? user?.email}).{" "}
+            <button type="button" className="acct-link" onClick={() => signOut()}>
+              Not you? Sign out
+            </button>
+          </p>
+        )}
+        {askContact && (
+          <>
+            <div className="field">
+              <label htmlFor="name">Your name</label>
+              <input id="name" name="name" type="text" placeholder="e.g., Kasun Perera" autoComplete="name" required />
+            </div>
+            <div className="field">
+              <label htmlFor="country">Where you live now</label>
+              <input id="country" name="country" type="text" placeholder="e.g., Singapore, London, Melbourne" autoComplete="country-name" />
+            </div>
+            {(isAgent || !user) && (
+              <div className="field">
+                <label htmlFor="email">Email address</label>
+                <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="phone">WhatsApp number</label>
+              <input id="phone" name="phone" type="tel" placeholder="+65 / +44 / +61 / +1" autoComplete="tel" required />
+            </div>
+          </>
+        )}
+        {askAccount && (
+          <div className="field full">
+            <label htmlFor="password">Create a password for your account</label>
+            <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" />
+            <small className="muted">
+              Your account keeps your family, places and requests in one place. Already have one?{" "}
+              <Link href="/sign-in/?next=/%23request" style={{ color: "var(--green)", fontWeight: 700 }}>
+                Sign in
+              </Link>
+            </small>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="category">What do you need help with?</label>
-          <select id="category" name="category" ref={category} defaultValue={options[0][0]}>
+          <select
+            id="category"
+            name="category"
+            value={groupSlug}
+            onChange={(e) => {
+              setGroupSlug(e.target.value);
+              setTaskId("");
+            }}
+          >
             {options.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -173,74 +295,94 @@ export function RequestForm() {
             ))}
           </select>
         </div>
-        <div className="field">
-          <label htmlFor="for-whom">Who is this for?</label>
-          <select id="for-whom" value={forId} onChange={(e) => pickPerson(e.target.value)}>
-            <option value="">Choose a person…</option>
-            {parties.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.full_name} ({p.relationship})
-              </option>
-            ))}
-            <option value="new">+ Someone new</option>
-          </select>
-          {person && (
-            <small className="muted">
-              {person.phone} · {languageLabel[person.preferred_language]}
-            </small>
-          )}
-        </div>
-        {forId === "new" && (
-          <div className="field full fp-inline">
-            <PersonFields
-              places={places}
-              saveLabel="Add this person"
-              onCancel={() => setForId("")}
-              onSave={(p) => {
-                const np = addParty(p);
-                setForId(np.id);
-                if (np.place_ids.length) setAtId(np.place_ids[0]);
-              }}
-            />
-          </div>
+        {!isAgent && (
+          <>
+            <div className="field">
+              <label htmlFor="task">Which task?</label>
+              <select id="task" name="task" value={task?.id ?? ""} onChange={(e) => setTaskId(Number(e.target.value))}>
+                {groupTasks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="for-whom">Who is this for?{needPerson ? "" : " (optional)"}</label>
+              <select id="for-whom" value={forId} onChange={(e) => pickPerson(e.target.value)}>
+                <option value="">Choose a person…</option>
+                {parties.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.full_name} ({p.relationship})
+                  </option>
+                ))}
+                <option value="new">+ Someone new</option>
+              </select>
+              {person && (
+                <small className="muted">
+                  {person.phone} · {languageLabel[person.preferred_language]}
+                </small>
+              )}
+            </div>
+            <div className="field">
+              <label htmlFor="when">Preferred date &amp; time (Sri Lanka time)</label>
+              <input id="when" name="when" type="datetime-local" min={minDate()} required />
+            </div>
+            {forId === "new" && (
+              <div className="field full fp-inline">
+                <PersonFields
+                  places={places}
+                  saveLabel="Add this person"
+                  onCancel={() => setForId("")}
+                  onSave={async (p) => {
+                    const np = await addParty(p);
+                    setForId(np.id);
+                    if (np.place_ids.length) setAtId(np.place_ids[0]);
+                  }}
+                />
+              </div>
+            )}
+            <div className="field full">
+              <label htmlFor="where">Where should the agent go?{needPlace ? "" : " (optional)"}</label>
+              <select id="where" value={atId} onChange={(e) => setAtId(e.target.value)}>
+                <option value="">Choose a place…</option>
+                {places.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.label}: {l.address_line}
+                  </option>
+                ))}
+                <option value="new">+ A new place (drop a map pin)</option>
+              </select>
+              {place && <small className="muted">📍 Pinned · {nearestAgentArea(place)}</small>}
+            </div>
+            {atId === "new" && (
+              <div className="field full fp-inline">
+                <PlaceFields
+                  others={places}
+                  saveLabel="Add this place"
+                  onCancel={() => setAtId("")}
+                  onSave={async (p) => setAtId((await addPlace(p)).id)}
+                />
+              </div>
+            )}
+            {pickErr && ((needPerson && !person) || (needPlace && !place)) && (
+              <p className="field full fp-err" role="alert">
+                Please choose {needPerson && !person ? "who this is for" : ""}
+                {needPerson && !person && needPlace && !place ? " and " : ""}
+                {needPlace && !place ? "where the agent should go" : ""}.
+              </p>
+            )}
+            {customer && (
+              <p className="field full fp-hint" style={{ marginTop: -6 }}>
+                <Link href="/family-and-places/" style={{ color: "var(--green)", fontWeight: 700 }}>
+                  Manage Family &amp; Places →
+                </Link>
+              </p>
+            )}
+          </>
         )}
         <div className="field full">
-          <label htmlFor="where">Where should the agent go?</label>
-          <select id="where" value={atId} onChange={(e) => setAtId(e.target.value)}>
-            <option value="">Choose a place…</option>
-            {places.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.label}: {l.address_line}
-              </option>
-            ))}
-            <option value="new">+ A new place (drop a map pin)</option>
-          </select>
-          {place && (
-            <small className="muted">
-              📍 Pinned · {nearestAgentArea(place)}
-            </small>
-          )}
-        </div>
-        {atId === "new" && (
-          <div className="field full fp-inline">
-            <PlaceFields
-              others={places}
-              saveLabel="Add this place"
-              onCancel={() => setAtId("")}
-              onSave={(p) => setAtId(addPlace(p).id)}
-            />
-          </div>
-        )}
-        {pickErr && (!person || !place) && (
-          <p className="field full fp-err" role="alert">
-            Please choose who this is for and where the agent should go.
-          </p>
-        )}
-        <p className="field full fp-hint" style={{ marginTop: -6 }}>
-          Preview: the lists show sample people and places, as a signed-in customer would see their own. <Link href="/family-and-places/" style={{ color: "var(--green)", fontWeight: 700 }}>Manage Family &amp; Places →</Link>
-        </p>
-        <div className="field full">
-          <label htmlFor="details">Task details &amp; preferred timing</label>
+          <label htmlFor="details">{isAgent ? "Tell us about yourself (optional)" : "Task details"}</label>
           <textarea
             id="details"
             name="details"
@@ -271,7 +413,11 @@ export function RequestForm() {
           </small>
           {status === "error" && (
             <p role="alert" style={{ color: "var(--urgent)", fontSize: "0.88rem", margin: "6px 0 0", textAlign: "center" }}>
-              Sorry, that didn&apos;t go through. Please try again, or email us at <a href={`mailto:${site.email}`} style={{ textDecoration: "underline" }}>{site.email}</a>.
+              {errMsg || (
+                <>
+                  Sorry, that didn&apos;t go through. Please try again, or email us at <a href={`mailto:${site.email}`} style={{ textDecoration: "underline" }}>{site.email}</a>.
+                </>
+              )}
             </p>
           )}
         </div>

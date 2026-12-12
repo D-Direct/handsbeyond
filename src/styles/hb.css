@@ -633,3 +633,34 @@ html, .hb { overflow-x: clip; }
 @media (max-width: 820px) { .hb .fp-grid { grid-template-columns: 1fr; } }
 .hb .fp-inline { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .hb .fp-card { padding: 0; align-self: start; }
+
+/* ---------- Sign in and My account ---------- */
+.hb .nav-account { font-size: 0.88rem; font-weight: 700; color: var(--green); padding: 0 6px; white-space: nowrap; }
+.hb .nav-account:hover { text-decoration: underline; }
+.hb .acct-narrow { max-width: 560px; }
+.hb .acct-card { padding: clamp(20px, 3vw, 30px); }
+.hb .acct-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--ivory); border-radius: 999px; padding: 5px; margin-bottom: 20px; }
+.hb .acct-tabs button { border: 0; background: transparent; border-radius: 999px; padding: 10px; font: inherit; font-weight: 700; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+.hb .acct-tabs button.on { background: var(--white); color: var(--green); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.hb .acct-google { width: 100%; justify-content: center; gap: 10px; }
+.hb .acct-g { font-weight: 800; color: #4285F4; }
+.hb .acct-or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.8rem; margin: 16px 0; }
+.hb .acct-or::before, .hb .acct-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.hb .acct-form .btn { width: 100%; justify-content: center; }
+.hb .acct-check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400 !important; font-size: 0.85rem !important; color: var(--muted); }
+.hb .acct-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--green); flex: none; }
+.hb .acct-check a, .hb .acct-small a { color: var(--green); text-decoration: underline; }
+.hb .acct-small { color: var(--muted); font-size: 0.85rem; margin: 0; text-align: center; }
+.hb .acct-link { border: 0; background: none; padding: 0; font: inherit; color: var(--green); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.hb .acct-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 22px; align-items: start; margin-top: 18px; }
+.hb .acct-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.hb .acct-h { margin: 0; font-family: var(--sans); font-size: 1.1rem; font-weight: 700; }
+.hb .acct-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margin: 0; font-size: 0.92rem; }
+.hb .acct-dl dt { color: var(--muted); }
+.hb .acct-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.hb .acct-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.hb .acct-list li { padding: 14px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.hb .acct-list li:first-child { border-top: 0; padding-top: 0; }
+.hb .acct-list .fp-tag { margin-top: 0; }
+.hb .acct-list .fp-sub { flex-basis: 100%; }
+@media (max-width: 860px) { .hb .acct-grid { grid-template-columns: 1fr; } }

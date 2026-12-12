@@ -3,16 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { allTasks } from "@/data/services";
 import { site } from "@/config/site";
+import { db } from "@/lib/supabase";
 
 /**
  * "Register interest" / waitlist form.
- * Saves to the Supabase table `interest` (see supabase/interest.sql) when
- * NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set.
- * The anon key is safe to be public: the database only allows adding rows,
- * never reading them.
+ * Saves to the database table `interest` (see supabase/interest.sql).
+ * Website visitors can only add rows there, never read them.
  */
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 type Status = "idle" | "sending" | "done" | "error";
 
@@ -47,23 +44,10 @@ export function InterestForm({ role = "customer" }: { role?: "customer" | "agent
       consent: f.get("consent") === "on",
       source_page: window.location.pathname,
     };
-    if (!SUPABASE_URL || !SUPABASE_KEY) {
-      console.warn("Interest form: Supabase is not configured yet.", row);
-      return setStatus("error");
-    }
     setStatus("sending");
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/interest`, {
-        method: "POST",
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal",
-        },
-        body: JSON.stringify(row),
-      });
-      setStatus(res.ok ? "done" : "error");
+      const { error } = await db().from("interest").insert(row);
+      setStatus(error ? "error" : "done");
     } catch {
       setStatus("error");
     }

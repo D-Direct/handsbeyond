@@ -6,17 +6,23 @@ import { relationships, languageLabel, type Language, type ReceivingParty, type 
 type NewParty = Omit<ReceivingParty, "id">;
 
 /** Fields for adding a person receiving help. Not a <form>, so it can sit inside another form. */
-export function PersonFields({ places, onSave, onCancel, saveLabel = "Save person" }: { places: Place[]; onSave: (p: NewParty) => void; onCancel?: () => void; saveLabel?: string }) {
+export function PersonFields({ places, onSave, onCancel, saveLabel = "Save person" }: { places: Place[]; onSave: (p: NewParty) => void | Promise<void>; onCancel?: () => void; saveLabel?: string }) {
   const [name, setName] = useState("");
   const [rel, setRel] = useState(relationships[0]);
   const [phone, setPhone] = useState("");
   const [lang, setLang] = useState<Language>("si");
   const [linked, setLinked] = useState<string[]>([]);
   const [err, setErr] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const save = () => {
+  const save = async () => {
     if (!name.trim() || !phone.trim()) return setErr(true);
-    onSave({ full_name: name.trim(), relationship: rel, phone: phone.trim(), preferred_language: lang, consent_status: "not_asked", place_ids: linked });
+    setBusy(true);
+    try {
+      await onSave({ full_name: name.trim(), relationship: rel, phone: phone.trim(), preferred_language: lang, consent_status: "not_asked", place_ids: linked });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -74,8 +80,8 @@ export function PersonFields({ places, onSave, onCancel, saveLabel = "Save perso
             Cancel
           </button>
         )}
-        <button type="button" className="btn btn-primary btn-sm" onClick={save}>
-          {saveLabel}
+        <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={busy}>
+          {busy ? "Saving…" : saveLabel}
         </button>
       </div>
     </div>
