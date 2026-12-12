@@ -106,3 +106,38 @@ export async function setAgentTask(agentId: string, taskId: number, approval: "a
     .eq("task_id", taskId);
   if (error) throw error;
 }
+
+export type UserRow = {
+  id: string;
+  role: "customer" | "agent" | "coordinator" | "admin";
+  display_name: string | null;
+  email: string | null;
+  phone: string | null;
+  is_active: boolean;
+  created_at: string;
+  customers: { full_name: string; phone: string | null; country: string | null } | null;
+  agents: { full_name: string; phone: string; status: string } | null;
+};
+
+/** Every login, with its customer or agent details if it has them. */
+export async function loadUsers(): Promise<UserRow[]> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select(`id, role, display_name, email, phone, is_active, created_at,
+      customers ( full_name, phone, country ),
+      agents!agents_profile_id_fkey ( full_name, phone, status )`)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return ((data as unknown as (UserRow & { customers: unknown; agents: unknown })[]) || []).map((r) => ({
+    ...r,
+    // One-to-one links can come back as a list; keep the first.
+    customers: (Array.isArray(r.customers) ? r.customers[0] : r.customers) ?? null,
+    agents: (Array.isArray(r.agents) ? r.agents[0] : r.agents) ?? null,
+  })) as UserRow[];
+}
+
+/** Only an admin can change these; the database checks it too. */
+export async function updateUser(id: string, patch: Partial<Pick<UserRow, "role" | "is_active">>) {
+  const { error } = await supabase.from("profiles").update(patch).eq("id", id);
+  if (error) throw error;
+}
