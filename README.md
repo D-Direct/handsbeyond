@@ -44,13 +44,18 @@ The site uses the Hands Beyond Supabase project (Singapore) in two ways:
 What each visitor can see or change is enforced by the database's row-level
 security rules, so the public key in `src/config/site.ts` is safe to publish.
 
-### Turning on Google sign-in
-1. Google Cloud Console: create an OAuth client (Web application) with the
-   redirect URL shown in Supabase > Authentication > Sign In / Providers > Google.
-2. Paste its Client ID and Secret into that Supabase page and enable Google.
+### Google sign-in
+"Continue with Google" is on (hide it with the Cloudflare setting
+`NEXT_PUBLIC_GOOGLE_SIGN_IN=false`, then redeploy). How it is set up:
+1. Google Cloud Console (handsbeyond@gmail.com, project "Hands Beyond"): an
+   OAuth client (Web application) with the redirect URL shown in
+   Supabase > Authentication > Sign In / Providers > Google.
+2. Its Client ID and Secret are in that Supabase page, with Google enabled.
 3. Supabase > Authentication > URL Configuration: Site URL
-   `https://handsbeyond.com`, and add `https://handsbeyond.com/**` to Redirect URLs.
-4. Cloudflare: set `NEXT_PUBLIC_GOOGLE_SIGN_IN=true` and redeploy.
+   `https://handsbeyond.com`; Redirect URLs include `https://handsbeyond.com/**`
+   and the preview addresses (`https://*-handsbeyond.*.workers.dev/**`).
+4. A first-time Google user chooses "need help" or "work as an agent" on
+   /account/. Choosing agent calls `become_agent()` (`supabase/google_agent_signup.sql`).
 
 ## Deploy to Cloudflare (Workers)
 The repository includes `wrangler.jsonc`, which tells Cloudflare to serve the

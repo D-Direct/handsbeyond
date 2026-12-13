@@ -109,10 +109,12 @@ export function SignInForm() {
 
   async function google() {
     setErr("");
-    const next = nextPath();
+    const back = new URLSearchParams({ next: nextPath() });
+    // A first-time Google user picks customer or agent on the next page; start on their choice here.
+    if (mode === "signup" && kind === "agent") back.set("as", "agent");
     const { error } = await db().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/account/?next=${encodeURIComponent(next)}` },
+      options: { redirectTo: `${window.location.origin}/account/?${back}` },
     });
     if (error) setErr(authMessage(error));
   }
@@ -147,7 +149,7 @@ export function SignInForm() {
         </fieldset>
       )}
 
-      {site.googleSignIn && !agent && (
+      {site.googleSignIn && (
         <>
           <button type="button" className="btn btn-outline acct-google" onClick={google}>
             <span aria-hidden="true" className="acct-g">G</span> Continue with Google

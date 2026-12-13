@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { site } from "@/config/site";
 import { db } from "@/lib/supabase";
+import type { User } from "@supabase/supabase-js";
 import { createCustomer, refreshCustomer, signOut, useAuth, type Customer } from "@/lib/useAuth";
 import { nextPath } from "@/lib/nextPath";
 import { goToOtherAppIfNeeded } from "@/lib/otherApps";
@@ -85,6 +86,120 @@ function DetailsForm({ initial, onDone, submitLabel }: { initial: Partial<Custom
   );
 }
 
+/**
+ * First sign-in with Google: the login exists but has no customer or agent
+ * details yet. Agents and admins are sent to their own apps first; everyone
+ * else picks "need help" or "work as an agent", like email sign-up.
+ */
+function FinishSetup({ user }: { user: User }) {
+  const [checked, setChecked] = useState(false);
+  // ?as=agent: they chose "work as an agent" before signing in with Google.
+  const [kind, setKind] = useState<"customer" | "agent">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("as") === "agent" ? "agent" : "customer",
+  );
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    goToOtherAppIfNeeded().then((away) => {
+      if (live && !away) setChecked(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (!checked) return <p className="muted">Loading…</p>;
+
+  const meta = user.user_metadata as { full_name?: string; name?: string };
+  const agent = kind === "agent";
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const full_name = String(f.get("name") || "").trim();
+    const phone = String(f.get("phone") || "").trim();
+    setBusy(true);
+    setErr("");
+    try {
+      if (agent) {
+        // Turns this new login into an agent application; only the team can approve it.
+        const { error } = await db().rpc("become_agent", { p_full_name: full_name, p_phone: phone });
+        if (error) throw error;
+        if (await goToOtherAppIfNeeded("/join/profile/")) return;
+        throw new Error("not sent on");
+      }
+      await createCustomer(user, { full_name, phone, country: String(f.get("country") || "").trim() });
+      const next = nextPath("/account/");
+      if (next !== "/account/") window.location.replace(next);
+    } catch {
+      setErr(`Sorry, that didn't save. Please try again, or email us at ${site.email}.`);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="form-card acct-card">
+      <h2 className="acct-h">Finish setting up your account</h2>
+      <p className="muted">Signed in as {user.email}. We just need a few details so {agent ? "our team" : "agents and our team"} can reach you.</p>
+      <fieldset className="acct-kind">
+        <legend>What would you like to do?</legend>
+        <label className={!agent ? "on" : ""}>
+          <input type="radio" name="kind" value="customer" checked={!agent} onChange={() => setKind("customer")} />
+          <strong>I need help for my family</strong>
+          <span>Book visits and errands for loved ones and places in Sri Lanka.</span>
+        </label>
+        <label className={agent ? "on" : ""}>
+          <input type="radio" name="kind" value="agent" checked={agent} onChange={() => setKind("agent")} />
+          <strong>I want to work as an agent</strong>
+          <span>Earn by helping families in your area. We check and approve every agent.</span>
+        </label>
+      </fieldset>
+      <form onSubmit={onSubmit} className="form-grid acct-form">
+        <div className="field full">
+          <label htmlFor="name">Your full name</label>
+          <input id="name" name="name" defaultValue={meta.full_name ?? meta.name ?? ""} autoComplete="name" required />
+        </div>
+        <div className={agent ? "field full" : "field"}>
+          <label htmlFor="phone">WhatsApp number</label>
+          <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder={agent ? "e.g., +94 77 123 4567" : "+65 / +44 / +61 / +1"} />
+        </div>
+        {!agent && (
+          <div className="field">
+            <label htmlFor="country">Where you live now</label>
+            <input id="country" name="country" autoComplete="country-name" placeholder="e.g., Singapore" />
+          </div>
+        )}
+        <div className="field full">
+          <label className="acct-check">
+            <input type="checkbox" name="consent" required />
+            <span>
+              I agree that {site.name} may store these details and contact me about {agent ? "my application to become an agent" : "my requests"}, as described in the{" "}
+              <Link href="/privacy/">privacy notice</Link>.
+            </span>
+          </label>
+        </div>
+        {err && (
+          <p className="field full fp-err" role="alert">
+            {err}
+          </p>
+        )}
+        <div className="field full">
+          <button className="btn btn-primary" type="submit" disabled={busy}>
+            {busy ? "Please wait…" : agent ? "Create my agent account" : "Save and continue"}
+          </button>
+        </div>
+        {agent && (
+          <p className="field full acct-small">
+            Next, you&apos;ll add your details in the agent app. Your account shows as &ldquo;Pending approval&rdquo; until our team has checked them.
+          </p>
+        )}
+      </form>
+    </div>
+  );
+}
+
 export function AccountView() {
   const { ready, user, customer } = useAuth();
   const [editing, setEditing] = useState(false);
@@ -100,11 +215,6 @@ export function AccountView() {
       .then(({ data }) => setBookings((data as unknown as Booking[]) ?? []));
   }, [customer]);
 
-  // Agents and admins have their own apps.
-  useEffect(() => {
-    if (ready && user && !customer) goToOtherAppIfNeeded();
-  }, [ready, user, customer]);
-
   if (!ready) return <p className="muted">Loading…</p>;
 
   if (!user)
@@ -118,24 +228,7 @@ export function AccountView() {
     );
 
   // Signed in for the first time (e.g. with Google): ask for the remaining details.
-  if (!customer) {
-    const meta = user.user_metadata as { full_name?: string; name?: string };
-    return (
-      <div className="form-card acct-card">
-        <h2 className="acct-h">Finish setting up your account</h2>
-        <p className="muted">Signed in as {user.email}. We just need a few details so agents and our team can reach you.</p>
-        <DetailsForm
-          initial={{ full_name: meta.full_name ?? meta.name ?? "" }}
-          submitLabel="Save and continue"
-          onDone={async (d) => {
-            await createCustomer(user, d);
-            const next = nextPath("/account/");
-            if (next !== "/account/") window.location.replace(next);
-          }}
-        />
-      </div>
-    );
-  }
+  if (!customer) return <FinishSetup user={user} />;
 
   return (
     <div className="acct-grid">
