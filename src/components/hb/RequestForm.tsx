@@ -261,6 +261,13 @@ export function RequestForm() {
     );
   }
 
+  const whenField = (
+    <div className="field">
+      <label htmlFor="when">Preferred date &amp; time (Sri Lanka time)</label>
+      <input id="when" name="when" type="datetime-local" min={minDate()} required />
+    </div>
+  );
+
   // Contact details are only asked for when we don't have them yet.
   const askContact = isAgent || !customer;
   const askAccount = !isAgent && !user;
@@ -272,7 +279,7 @@ export function RequestForm() {
       <div className="form-grid">
         {askAccount && ready && (
           <p className="field full req-new">
-            <b>New here?</b> Just fill in the form below. It creates your account when you send your request.
+            <b>New here?</b> Just fill in the form below. It sets up your account too.
           </p>
         )}
         {!isAgent && ready && customer && (
@@ -304,25 +311,24 @@ export function RequestForm() {
               <label htmlFor="country">Where you live now</label>
               <input id="country" name="country" type="text" placeholder="e.g., Singapore, London, Melbourne" autoComplete="country-name" />
             </div>
+            <div className="field">
+              <label htmlFor="phone">WhatsApp number</label>
+              <input id="phone" name="phone" type="tel" placeholder="+65 / +44 / +61 / +1" autoComplete="tel" required />
+            </div>
+            {/* New visitors: WhatsApp and date share a row, then email and password, so the button fits on screen. */}
+            {!pickWhoWhere && !isAgent && whenField}
             {(isAgent || !user) && (
               <div className="field">
                 <label htmlFor="email">Email address</label>
                 <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
               </div>
             )}
-            <div className="field">
-              <label htmlFor="phone">WhatsApp number</label>
-              <input id="phone" name="phone" type="tel" placeholder="+65 / +44 / +61 / +1" autoComplete="tel" required />
-            </div>
           </>
         )}
         {askAccount && (
-          <div className="field full">
-            <label htmlFor="password">Create a password for your account</label>
+          <div className="field">
+            <label htmlFor="password">Create a password</label>
             <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" />
-            <small className="muted">
-              Your account keeps your family, places and requests in one place.
-            </small>
           </div>
         )}
         {!showTask && (
@@ -380,10 +386,7 @@ export function RequestForm() {
               )}
             </div>
             )}
-            <div className={pickWhoWhere ? "field" : "field full"}>
-              <label htmlFor="when">Preferred date &amp; time (Sri Lanka time)</label>
-              <input id="when" name="when" type="datetime-local" min={minDate()} required />
-            </div>
+            {pickWhoWhere && whenField}
             {pickWhoWhere && forId === "new" && (
               <div className="field full fp-inline">
                 <PersonFields
@@ -445,11 +448,11 @@ export function RequestForm() {
             id="details"
             name="details"
             ref={details}
-            rows={4}
+            rows={isAgent || pickWhoWhere ? 4 : 3}
             placeholder={
               isAgent || pickWhoWhere
                 ? "Tell us who or what needs attention, and whether this is urgent, one-off, or monthly..."
-                : "Who is it for, and where should we go? Anything else we should know. If you skip this, our team will contact you for the details."
+                : "Who is it for, and where should we go? Or leave it blank and our team will contact you for the details."
             }
           />
         </div>

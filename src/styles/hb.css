@@ -685,5 +685,8 @@ html, .hb { overflow-x: clip; }
 .hb .req-new { display: block; margin: 0; font-size: 0.9rem; color: var(--muted); }
 .hb .req-new b { color: var(--ink); }
 .hb .req-task { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--white); }
-.hb .req-task-label { width: 100%; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.hb .req-task-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .hb .req-task-name { flex: 1; font-size: 0.95rem; }
+/* Request form: a little tighter, so the button fits on a laptop screen. */
+.hb #request-form .form-grid { gap: 12px 16px; }
+@media (max-width: 520px) { .hb .req-task-label { width: 100%; } }
