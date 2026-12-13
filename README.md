@@ -53,7 +53,7 @@ security rules, so the public key in `src/config/site.ts` is safe to publish.
 2. Its Client ID and Secret are in that Supabase page, with Google enabled.
 3. Supabase > Authentication > URL Configuration: Site URL
    `https://handsbeyond.com`; Redirect URLs include `https://handsbeyond.com/**`
-   and the preview addresses (`https://*-handsbeyond.*.workers.dev/**`).
+   and the preview addresses (`https://*-handsbeyond.handsbeyond.workers.dev/**`).
 4. A first-time Google user chooses "need help" or "work as an agent" on
    /account/. Choosing agent calls `become_agent()` (`supabase/google_agent_signup.sql`).
 
