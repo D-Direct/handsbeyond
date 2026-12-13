@@ -9,7 +9,8 @@ export function SiteFooter() {
           <div className="footer-grid">
             <div>
               <div className="footer-brand">
-                HANDS<span>BEYOND.</span>
+                {/* eslint-disable-next-line @next/next/no-img-element -- static site: SVG logo */}
+                <img src="/brand/hands-beyond-logo-white.svg" alt="Hands Beyond – trusted local help" width={1152} height={243} loading="lazy" />
               </div>
               <p style={{ maxWidth: 290, marginTop: 14 }}>
                 Trusted, screened local help for the people and places you care about in Sri Lanka.
