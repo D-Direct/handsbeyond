@@ -15,9 +15,10 @@ language plpgsql set search_path = public as $$
 begin
   if auth.uid() is not null and not public.is_admin()
      and (new.role is distinct from old.role or new.is_active is distinct from old.is_active)
-     and not (current_setting('hb.become_agent', true) = old.id::text
+     -- coalesce: outside become_agent() the setting is empty/null, which must count as "no".
+     and not coalesce(current_setting('hb.become_agent', true) = old.id::text
               and old.role = 'customer' and new.role = 'agent'
-              and new.is_active is not distinct from old.is_active) then
+              and new.is_active is not distinct from old.is_active, false) then
     raise exception 'Only an admin can change a role or block a login';
   end if;
   return new;
