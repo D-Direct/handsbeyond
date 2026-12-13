@@ -40,11 +40,11 @@ export const site = {
   supabaseKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_5zWnCtKTHnYs4AVeMgOH9w_t8bUGWeE",
 
   /**
-   * "Continue with Google" on the sign-in page. Turn on once Google sign-in is
-   * set up in Supabase (Authentication > Sign In / Providers > Google), by
-   * setting NEXT_PUBLIC_GOOGLE_SIGN_IN=true in Cloudflare and redeploying.
+   * "Continue with Google" on the sign-in page. On, now that Google sign-in is
+   * set up in Supabase (Authentication > Sign In / Providers > Google). To hide
+   * it again, set NEXT_PUBLIC_GOOGLE_SIGN_IN=false in Cloudflare and redeploy.
    */
-  googleSignIn: process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "true",
+  googleSignIn: process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN !== "false",
 
   /**
    * The team's admin site. When an admin signs in on this website they are
