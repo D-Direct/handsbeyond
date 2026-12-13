@@ -5,8 +5,10 @@ import { createClient } from "@supabase/supabase-js";
  * The anon key is public by design: the database's access rules decide what
  * each logged-in agent can read or change.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+// Defaults are the Hands Beyond project (same as the website), so preview
+// builds work without extra Cloudflare settings. The publishable key is public.
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://byhjxzjzpmqxiiemxxgg.supabase.co";
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_5zWnCtKTHnYs4AVeMgOH9w_t8bUGWeE";
 
 export const isConfigured = Boolean(url && anonKey);
 
