@@ -674,13 +674,16 @@ html, .hb { overflow-x: clip; }
 .hb .acct-list .fp-sub { flex-basis: 100%; }
 @media (max-width: 860px) { .hb .acct-grid { grid-template-columns: 1fr; } }
 
-/* Request form: "Already have an account?" strip for signed-out visitors. */
-.hb .req-signin { background: var(--green-tint); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; gap: 10px; }
-.hb .req-signin p { margin: 0; font-size: 0.9rem; }
-.hb .req-signin-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.hb .req-signin-btns .btn { background: var(--white); }
-.hb .req-signin-new { color: var(--muted); padding-top: 10px; border-top: 1px solid var(--line); }
-.hb .req-signin-new b { color: var(--ink); }
+/* Request section: boxes beside the form ("Already have an account?", "Live in Sri Lanka"). */
+.hb .req-side-box { margin-top: 28px; padding: 20px; background: var(--white); border: 1px solid var(--line); border-radius: 16px; }
+.hb .req-side-box + .req-side-box { margin-top: 16px; }
+.hb .req-side-box > strong { display: block; margin-bottom: 4px; }
+.hb .req-side-box > .muted { font-size: 0.9rem; }
+.hb .req-side-box .req-signin-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hb .req-side-box .fp-err { margin: 8px 0 0; }
+/* "New here?" line at the top of the request form. */
+.hb .req-new { display: block; margin: 0; font-size: 0.9rem; color: var(--muted); }
+.hb .req-new b { color: var(--ink); }
 .hb .req-task { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--white); }
 .hb .req-task-label { width: 100%; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .hb .req-task-name { flex: 1; font-size: 0.95rem; }

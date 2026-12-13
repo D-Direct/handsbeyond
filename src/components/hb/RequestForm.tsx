@@ -9,7 +9,8 @@ import { createCustomer, signOut, useAuth } from "@/lib/useAuth";
 import { db } from "@/lib/supabase";
 import { allGroups } from "@/data/services";
 import { languageLabel, nearestAgentArea } from "@/data/familyPlaces";
-import { authMessage, signInWithGoogle } from "./SignInForm";
+import { authMessage } from "./SignInForm";
+import { REQUEST_TASK_EVENT } from "./RequestSignIn";
 import { PersonFields } from "./PersonFields";
 import { PlaceFields } from "./PlaceFields";
 
@@ -72,7 +73,6 @@ export function RequestForm() {
   const [reference, setReference] = useState("");
   const [groupSlug, setGroupSlug] = useState<string>(options[0][0]);
   const [taskId, setTaskId] = useState<number | "">("");
-  const [googleErr, setGoogleErr] = useState("");
   // A task was already chosen on the page ("Request this task"): show it, not the two drop-downs.
   const [fixedTask, setFixedTask] = useState(false);
   const details = useRef<HTMLTextAreaElement>(null);
@@ -87,8 +87,16 @@ export function RequestForm() {
   const isAgent = groupSlug === "agent";
   const groupTasks = allGroups.find((g) => g.slug === groupSlug)?.tasks ?? [];
   const task = groupTasks.find((t) => t.id === taskId) ?? groupTasks[0];
-  const needPerson = !!task?.needsPerson;
-  const needPlace = !!task?.needsPlace;
+  // Visitors without an account only give the minimum; the team asks for who and where later.
+  const pickWhoWhere = !!user;
+  const needPerson = pickWhoWhere && !!task?.needsPerson;
+  const needPlace = pickWhoWhere && !!task?.needsPlace;
+  const taskSlug = isAgent ? "" : (task?.slug ?? "");
+
+  // Tell the "Already have an account?" box which task to come back to.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(REQUEST_TASK_EVENT, { detail: taskSlug }));
+  }, [taskSlug]);
 
   // Coming from Family & Places: /?for=<person>&at=<place>#request
   // Coming back from signing in: /?task=<task slug>#request
@@ -258,44 +266,14 @@ export function RequestForm() {
   const askAccount = !isAgent && !user;
   // A task picked on the page shows as a summary instead of the two drop-downs.
   const showTask = fixedTask && !!task && !isAgent;
-  // Where to come back to after signing in: this form, with the same task picked.
-  const back = task ? `/?task=${encodeURIComponent(task.slug)}#request` : "/#request";
 
   return (
     <form className="form-card" id="request-form" onSubmit={onSubmit}>
       <div className="form-grid">
         {askAccount && ready && (
-          <div className="field full req-signin">
-            <p className="req-signin-q">
-              <b>Already have an account?</b> Sign in and we&apos;ll fill in your details.
-            </p>
-            <div className="req-signin-btns">
-              <Link className="btn btn-outline btn-sm" href={`/sign-in/?next=${encodeURIComponent(back)}`}>
-                Sign in
-              </Link>
-              {site.googleSignIn && (
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={async () => {
-                    setGoogleErr("");
-                    const error = await signInWithGoogle(back);
-                    if (error) setGoogleErr(authMessage(error));
-                  }}
-                >
-                  <span aria-hidden="true" className="acct-g">G</span> Continue with Google
-                </button>
-              )}
-            </div>
-            {googleErr && (
-              <p className="fp-err" role="alert">
-                {googleErr}
-              </p>
-            )}
-            <p className="req-signin-new">
-              <b>New here?</b> Just fill in the form below. It creates your account when you send your request.
-            </p>
-          </div>
+          <p className="field full req-new">
+            <b>New here?</b> Just fill in the form below. It creates your account when you send your request.
+          </p>
         )}
         {!isAgent && ready && customer && (
           <p className="field full fp-hint" style={{ margin: 0 }}>
@@ -383,6 +361,7 @@ export function RequestForm() {
         )}
         {!isAgent && (
           <>
+            {pickWhoWhere && (
             <div className="field">
               <label htmlFor="for-whom">Who is this for?{needPerson ? "" : " (optional)"}</label>
               <select id="for-whom" value={forId} onChange={(e) => pickPerson(e.target.value)}>
@@ -400,11 +379,12 @@ export function RequestForm() {
                 </small>
               )}
             </div>
-            <div className="field">
+            )}
+            <div className={pickWhoWhere ? "field" : "field full"}>
               <label htmlFor="when">Preferred date &amp; time (Sri Lanka time)</label>
               <input id="when" name="when" type="datetime-local" min={minDate()} required />
             </div>
-            {forId === "new" && (
+            {pickWhoWhere && forId === "new" && (
               <div className="field full fp-inline">
                 <PersonFields
                   places={places}
@@ -418,6 +398,7 @@ export function RequestForm() {
                 />
               </div>
             )}
+            {pickWhoWhere && (
             <div className="field full">
               <label htmlFor="where">Where should the agent go?{needPlace ? "" : " (optional)"}</label>
               <select id="where" value={atId} onChange={(e) => setAtId(e.target.value)}>
@@ -431,7 +412,8 @@ export function RequestForm() {
               </select>
               {place && <small className="muted">📍 Pinned · {nearestAgentArea(place)}</small>}
             </div>
-            {atId === "new" && (
+            )}
+            {pickWhoWhere && atId === "new" && (
               <div className="field full fp-inline">
                 <PlaceFields
                   others={places}
@@ -464,7 +446,11 @@ export function RequestForm() {
             name="details"
             ref={details}
             rows={4}
-            placeholder="Tell us who or what needs attention, and whether this is urgent, one-off, or monthly..."
+            placeholder={
+              isAgent || pickWhoWhere
+                ? "Tell us who or what needs attention, and whether this is urgent, one-off, or monthly..."
+                : "Who is it for, and where should we go? Anything else we should know. If you skip this, our team will contact you for the details."
+            }
           />
         </div>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: "none" }} />
