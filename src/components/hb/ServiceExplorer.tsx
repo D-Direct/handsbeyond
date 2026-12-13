@@ -74,7 +74,10 @@ export function ServiceExplorer() {
               className="btn btn-primary"
               style={{ width: "100%" }}
               href="#request"
-              onClick={() => prefillRequest({ category: cat.key, details: `Interested in: ${task.title} (${task.price}). ` })}
+              onClick={() =>
+                // The form shows the chosen task itself; the note is only needed when there's no exact match.
+                prefillRequest({ category: cat.key, task: task.taskSlug, details: task.taskSlug ? "" : `Interested in: ${task.title} (${task.price}). ` })
+              }
             >
               Request this task ↗
             </a>

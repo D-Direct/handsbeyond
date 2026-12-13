@@ -10,6 +10,7 @@ import { db } from "@/lib/supabase";
 import { allGroups } from "@/data/services";
 import { languageLabel, nearestAgentArea } from "@/data/familyPlaces";
 import { authMessage } from "./SignInForm";
+import { REQUEST_TASK_EVENT } from "./RequestSignIn";
 import { PersonFields } from "./PersonFields";
 import { PlaceFields } from "./PlaceFields";
 
@@ -47,6 +48,15 @@ const aliases: Record<string, string> = {
 
 const isDraft = (id: string) => id.startsWith("draft-");
 
+/** The group and task for a task slug, e.g. "welfare-visit". */
+function findTaskBySlug(slug: string) {
+  for (const g of allGroups) {
+    const t = g.tasks.find((x) => x.slug === slug);
+    if (t) return { groupSlug: g.slug, taskId: t.id };
+  }
+  return null;
+}
+
 /** "2026-12-20T10:00" typed as Sri Lanka time -> a full date-time for the database. */
 const sriLankaTime = (v: string) => new Date(`${v}:00+05:30`).toISOString();
 
@@ -63,6 +73,8 @@ export function RequestForm() {
   const [reference, setReference] = useState("");
   const [groupSlug, setGroupSlug] = useState<string>(options[0][0]);
   const [taskId, setTaskId] = useState<number | "">("");
+  // A task was already chosen on the page ("Request this task"): show it, not the two drop-downs.
+  const [fixedTask, setFixedTask] = useState(false);
   const details = useRef<HTMLTextAreaElement>(null);
   // Who is this for, and where (the customer's saved people and places).
   const { parties, places, addParty, addPlace } = useFamilyPlaces();
@@ -75,14 +87,29 @@ export function RequestForm() {
   const isAgent = groupSlug === "agent";
   const groupTasks = allGroups.find((g) => g.slug === groupSlug)?.tasks ?? [];
   const task = groupTasks.find((t) => t.id === taskId) ?? groupTasks[0];
-  const needPerson = !!task?.needsPerson;
-  const needPlace = !!task?.needsPlace;
+  // Visitors without an account only give the minimum; the team asks for who and where later.
+  const pickWhoWhere = !!user;
+  const needPerson = pickWhoWhere && !!task?.needsPerson;
+  const needPlace = pickWhoWhere && !!task?.needsPlace;
+  const taskSlug = isAgent ? "" : (task?.slug ?? "");
+
+  // Tell the "Already have an account?" box which task to come back to.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(REQUEST_TASK_EVENT, { detail: taskSlug }));
+  }, [taskSlug]);
 
   // Coming from Family & Places: /?for=<person>&at=<place>#request
+  // Coming back from signing in: /?task=<task slug>#request
   useEffect(() => {
     // Read after the first paint (the page is pre-built without the address bar).
     const timer = window.setTimeout(() => {
       const q = new URLSearchParams(window.location.search);
+      const picked = findTaskBySlug(q.get("task") || "");
+      if (picked) {
+        setGroupSlug(picked.groupSlug);
+        setTaskId(picked.taskId);
+        setFixedTask(true);
+      }
       if (q.get("for")) setForId(q.get("for")!);
       if (q.get("at")) setAtId(q.get("at")!);
     }, 0);
@@ -99,9 +126,15 @@ export function RequestForm() {
   useEffect(() => {
     const onPrefill = (e: Event) => {
       const p = (e as CustomEvent<RequestPrefill>).detail;
-      if (p.category) {
+      const picked = p.task ? findTaskBySlug(p.task) : null;
+      if (picked) {
+        setGroupSlug(picked.groupSlug);
+        setTaskId(picked.taskId);
+        setFixedTask(true);
+      } else if (p.category) {
         setGroupSlug(aliases[p.category] ?? p.category);
         setTaskId("");
+        setFixedTask(false);
       }
       if (p.details !== undefined && details.current) details.current.value = p.details;
     };
@@ -228,13 +261,27 @@ export function RequestForm() {
     );
   }
 
+  const whenField = (
+    <div className="field">
+      <label htmlFor="when">Preferred date &amp; time (Sri Lanka time)</label>
+      <input id="when" name="when" type="datetime-local" min={minDate()} required />
+    </div>
+  );
+
   // Contact details are only asked for when we don't have them yet.
   const askContact = isAgent || !customer;
   const askAccount = !isAgent && !user;
+  // A task picked on the page shows as a summary instead of the two drop-downs.
+  const showTask = fixedTask && !!task && !isAgent;
 
   return (
     <form className="form-card" id="request-form" onSubmit={onSubmit}>
       <div className="form-grid">
+        {askAccount && ready && (
+          <p className="field full req-new">
+            <b>New here?</b> Just fill in the form below. It sets up your account too.
+          </p>
+        )}
         {!isAgent && ready && customer && (
           <p className="field full fp-hint" style={{ margin: 0 }}>
             Requesting as <b>{customer.full_name}</b> ({customer.email ?? user?.email}).{" "}
@@ -242,6 +289,17 @@ export function RequestForm() {
               Not you? Sign out
             </button>
           </p>
+        )}
+        {showTask && (
+          <div className="field full req-task">
+            <span className="req-task-label">Your task</span>
+            <span className="req-task-name">
+              <b>{task.name}</b> · {allGroups.find((g) => g.slug === groupSlug)?.name}
+            </span>
+            <button type="button" className="acct-link" onClick={() => setFixedTask(false)}>
+              Change
+            </button>
+          </div>
         )}
         {askContact && (
           <>
@@ -253,60 +311,63 @@ export function RequestForm() {
               <label htmlFor="country">Where you live now</label>
               <input id="country" name="country" type="text" placeholder="e.g., Singapore, London, Melbourne" autoComplete="country-name" />
             </div>
+            <div className="field">
+              <label htmlFor="phone">WhatsApp number</label>
+              <input id="phone" name="phone" type="tel" placeholder="+65 / +44 / +61 / +1" autoComplete="tel" required />
+            </div>
+            {/* New visitors: WhatsApp and date share a row, then email and password, so the button fits on screen. */}
+            {!pickWhoWhere && !isAgent && whenField}
             {(isAgent || !user) && (
               <div className="field">
                 <label htmlFor="email">Email address</label>
                 <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
               </div>
             )}
-            <div className="field">
-              <label htmlFor="phone">WhatsApp number</label>
-              <input id="phone" name="phone" type="tel" placeholder="+65 / +44 / +61 / +1" autoComplete="tel" required />
-            </div>
           </>
         )}
         {askAccount && (
-          <div className="field full">
-            <label htmlFor="password">Create a password for your account</label>
+          <div className="field">
+            <label htmlFor="password">Create a password</label>
             <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" />
-            <small className="muted">
-              Your account keeps your family, places and requests in one place. Already have one?{" "}
-              <Link href="/sign-in/?next=/%23request" style={{ color: "var(--green)", fontWeight: 700 }}>
-                Sign in
-              </Link>
-            </small>
           </div>
         )}
-        <div className="field">
-          <label htmlFor="category">What do you need help with?</label>
-          <select
-            id="category"
-            name="category"
-            value={groupSlug}
-            onChange={(e) => {
-              setGroupSlug(e.target.value);
-              setTaskId("");
-            }}
-          >
-            {options.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {!showTask && (
+          <>
+          <div className="field">
+            <label htmlFor="category">What do you need help with?</label>
+            <select
+              id="category"
+              name="category"
+              value={groupSlug}
+              onChange={(e) => {
+                setGroupSlug(e.target.value);
+                setTaskId("");
+              }}
+            >
+              {options.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+            {!isAgent && (
+              <div className="field">
+                <label htmlFor="task">Which task?</label>
+                <select id="task" name="task" value={task?.id ?? ""} onChange={(e) => setTaskId(Number(e.target.value))}>
+                  {groupTasks.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </>
+        )}
         {!isAgent && (
           <>
-            <div className="field">
-              <label htmlFor="task">Which task?</label>
-              <select id="task" name="task" value={task?.id ?? ""} onChange={(e) => setTaskId(Number(e.target.value))}>
-                {groupTasks.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {pickWhoWhere && (
             <div className="field">
               <label htmlFor="for-whom">Who is this for?{needPerson ? "" : " (optional)"}</label>
               <select id="for-whom" value={forId} onChange={(e) => pickPerson(e.target.value)}>
@@ -324,11 +385,9 @@ export function RequestForm() {
                 </small>
               )}
             </div>
-            <div className="field">
-              <label htmlFor="when">Preferred date &amp; time (Sri Lanka time)</label>
-              <input id="when" name="when" type="datetime-local" min={minDate()} required />
-            </div>
-            {forId === "new" && (
+            )}
+            {pickWhoWhere && whenField}
+            {pickWhoWhere && forId === "new" && (
               <div className="field full fp-inline">
                 <PersonFields
                   places={places}
@@ -342,6 +401,7 @@ export function RequestForm() {
                 />
               </div>
             )}
+            {pickWhoWhere && (
             <div className="field full">
               <label htmlFor="where">Where should the agent go?{needPlace ? "" : " (optional)"}</label>
               <select id="where" value={atId} onChange={(e) => setAtId(e.target.value)}>
@@ -355,7 +415,8 @@ export function RequestForm() {
               </select>
               {place && <small className="muted">📍 Pinned · {nearestAgentArea(place)}</small>}
             </div>
-            {atId === "new" && (
+            )}
+            {pickWhoWhere && atId === "new" && (
               <div className="field full fp-inline">
                 <PlaceFields
                   others={places}
@@ -387,8 +448,12 @@ export function RequestForm() {
             id="details"
             name="details"
             ref={details}
-            rows={4}
-            placeholder="Tell us who or what needs attention, and whether this is urgent, one-off, or monthly..."
+            rows={isAgent || pickWhoWhere ? 4 : 3}
+            placeholder={
+              isAgent || pickWhoWhere
+                ? "Tell us who or what needs attention, and whether this is urgent, one-off, or monthly..."
+                : "Who is it for, and where should we go? Or leave it blank and our team will contact you for the details."
+            }
           />
         </div>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: "none" }} />

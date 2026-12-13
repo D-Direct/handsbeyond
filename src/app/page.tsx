@@ -8,6 +8,7 @@ import { PriceCards } from "@/components/hb/PriceCards";
 import { FaqList } from "@/components/hb/FaqList";
 import { homeFaqs } from "@/data/homeFaqs";
 import { RequestForm } from "@/components/hb/RequestForm";
+import { RequestSignIn } from "@/components/hb/RequestSignIn";
 import { AgentApplyLink } from "@/components/hb/AgentApplyLink";
 import { CoverageStrip } from "@/components/hb/CoverageStrip";
 import { JsonLd } from "@/components/JsonLd";
@@ -203,7 +204,8 @@ export default function Home() {
             <p className="lead">
               Whether you have an immediate task or want early access when booking opens in your family&apos;s town, share a few details and our team will get back to you as soon as we can.
             </p>
-            <div style={{ marginTop: 28, padding: 20, background: "var(--white)", border: "1px solid var(--line)", borderRadius: 16 }}>
+            <RequestSignIn />
+            <div className="req-side-box">
               <strong style={{ display: "block", marginBottom: 4 }}>Live in Sri Lanka &amp; want to help?</strong>
               <span className="muted" style={{ fontSize: "0.9rem" }}>
                 We are looking for reliable local agents.{" "}
