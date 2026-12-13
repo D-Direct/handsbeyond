@@ -23,9 +23,9 @@ export function SiteHeader() {
     <div className="hb contents">
       <header>
         <div className="container nav">
-          <Link className="brand" href="/">
-            HANDS<span>BEYOND</span>
-            <small>TRUSTED LOCAL HELP · SRI LANKA</small>
+          <Link className="brand" href="/" aria-label="Hands Beyond home">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static site: SVG logo */}
+            <img src="/brand/hands-beyond-logo.svg" alt="Hands Beyond – trusted local help" width={1152} height={243} />
           </Link>
           <nav className="nav-links" aria-label="Main">
             {links.map((l) => (
