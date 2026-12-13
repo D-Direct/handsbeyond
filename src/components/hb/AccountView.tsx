@@ -6,6 +6,7 @@ import { site } from "@/config/site";
 import { db } from "@/lib/supabase";
 import { createCustomer, refreshCustomer, signOut, useAuth, type Customer } from "@/lib/useAuth";
 import { nextPath } from "@/lib/nextPath";
+import { goToOtherAppIfNeeded } from "@/lib/otherApps";
 
 type Booking = {
   id: string;
@@ -98,6 +99,11 @@ export function AccountView() {
       .order("created_at", { ascending: false })
       .then(({ data }) => setBookings((data as unknown as Booking[]) ?? []));
   }, [customer]);
+
+  // Agents and admins have their own apps.
+  useEffect(() => {
+    if (ready && user && !customer) goToOtherAppIfNeeded();
+  }, [ready, user, customer]);
 
   if (!ready) return <p className="muted">Loading…</p>;
 

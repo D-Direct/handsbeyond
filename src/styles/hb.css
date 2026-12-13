@@ -642,6 +642,15 @@ html, .hb { overflow-x: clip; }
 .hb .acct-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--ivory); border-radius: 999px; padding: 5px; margin-bottom: 20px; }
 .hb .acct-tabs button { border: 0; background: transparent; border-radius: 999px; padding: 10px; font: inherit; font-weight: 700; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
 .hb .acct-tabs button.on { background: var(--white); color: var(--green); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.hb .acct-kind { border: 0; padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hb .acct-kind legend { font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; padding: 0; }
+.hb .acct-kind label { position: relative; display: flex; flex-direction: column; gap: 4px; border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; background: var(--white); }
+.hb .acct-kind label.on { border-color: var(--green); background: var(--ivory); }
+.hb .acct-kind label:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+.hb .acct-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.hb .acct-kind strong { font-size: 0.92rem; color: var(--ink); }
+.hb .acct-kind span { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+@media (max-width: 520px) { .hb .acct-kind { grid-template-columns: 1fr; } }
 .hb .acct-google { width: 100%; justify-content: center; gap: 10px; }
 .hb .acct-g { font-weight: 800; color: #4285F4; }
 .hb .acct-or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.8rem; margin: 16px 0; }
