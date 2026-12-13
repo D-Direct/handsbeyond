@@ -215,7 +215,13 @@ export function AccountView() {
       .then(({ data }) => setBookings((data as unknown as Booking[]) ?? []));
   }, [customer]);
 
-  if (!ready) return <p className="muted">Loading…</p>;
+  // Back from Google sign-in with somewhere to go (e.g. a task request): carry on there.
+  const next = typeof window === "undefined" ? "/account/" : nextPath("/account/");
+  useEffect(() => {
+    if (customer && next !== "/account/") window.location.replace(next);
+  }, [customer, next]);
+
+  if (!ready || (customer && next !== "/account/")) return <p className="muted">Loading…</p>;
 
   if (!user)
     return (

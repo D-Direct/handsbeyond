@@ -22,6 +22,21 @@ export function authMessage(e: { message?: string } | null | undefined) {
   return "Sorry, something went wrong. Please try again, or email us at " + site.email + ".";
 }
 
+/**
+ * Sign in with Google, then come back to `next` (a page on this site).
+ * Google sends people to /account/ first: new Google users finish their details
+ * there, then everyone carries on to `next`.
+ */
+export async function signInWithGoogle(next: string, asAgent = false) {
+  const back = new URLSearchParams({ next });
+  if (asAgent) back.set("as", "agent");
+  const { error } = await db().auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${window.location.origin}/account/?${back}` },
+  });
+  return error;
+}
+
 export function SignInForm() {
   const { ready, user } = useAuth();
   const [mode, setMode] = useState<Mode>("signin");
@@ -109,13 +124,8 @@ export function SignInForm() {
 
   async function google() {
     setErr("");
-    const back = new URLSearchParams({ next: nextPath() });
     // A first-time Google user picks customer or agent on the next page; start on their choice here.
-    if (mode === "signup" && kind === "agent") back.set("as", "agent");
-    const { error } = await db().auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/account/?${back}` },
-    });
+    const error = await signInWithGoogle(nextPath(), mode === "signup" && kind === "agent");
     if (error) setErr(authMessage(error));
   }
 

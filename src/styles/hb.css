@@ -673,3 +673,14 @@ html, .hb { overflow-x: clip; }
 .hb .acct-list .fp-tag { margin-top: 0; }
 .hb .acct-list .fp-sub { flex-basis: 100%; }
 @media (max-width: 860px) { .hb .acct-grid { grid-template-columns: 1fr; } }
+
+/* Request form: "Already have an account?" strip for signed-out visitors. */
+.hb .req-signin { background: var(--green-tint); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; gap: 10px; }
+.hb .req-signin p { margin: 0; font-size: 0.9rem; }
+.hb .req-signin-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.hb .req-signin-btns .btn { background: var(--white); }
+.hb .req-signin-new { color: var(--muted); padding-top: 10px; border-top: 1px solid var(--line); }
+.hb .req-signin-new b { color: var(--ink); }
+.hb .req-task { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--white); }
+.hb .req-task-label { width: 100%; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.hb .req-task-name { flex: 1; font-size: 0.95rem; }

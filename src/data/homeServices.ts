@@ -11,6 +11,8 @@
 export type HomeTask = {
   /** Card title and preview heading. */
   title: string;
+  /** The matching task in the database (its slug), so "Request this task" picks it in the form. */
+  taskSlug?: string;
   /** One-line summary under the card title. */
   sub: string;
   /** Shown as a tag in the preview, e.g. "⏱ ~60–90 mins". */
@@ -40,6 +42,7 @@ export const homeCategories: HomeCategory[] = [
     "tasks": [
       {
         "title": "Welfare visit & check-in",
+        "taskSlug": "welfare-visit",
         "sub": "In-person wellness visit, chat & household check",
         "duration": "⏱ ~60–90 mins",
         "price": "Est. $0 USD",
@@ -53,6 +56,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Doctor escort & hospital bystander",
+        "taskSlug": "doctor-escort",
         "sub": "Clinic transport, channeling support & ward care",
         "duration": "⏱ 3–4 hours",
         "price": "Est. $0 USD",
@@ -66,6 +70,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Phone, Wi-Fi & tech setup",
+        "taskSlug": "phone-and-tech-help",
         "sub": "Fix WhatsApp, router, Dialog/SLT TV or banking app",
         "duration": "⏱ ~60 mins",
         "price": "Est. $0 USD",
@@ -79,6 +84,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Almsgiving (Dana) & religious support",
+        "taskSlug": "almsgiving-support",
         "sub": "Coordinate temple offerings, catering & logistics",
         "duration": "⏱ Half-day",
         "price": "Est. $0 USD",
@@ -99,6 +105,7 @@ export const homeCategories: HomeCategory[] = [
     "tasks": [
       {
         "title": "House check & airing out",
+        "taskSlug": "house-check",
         "sub": "Inspect vacant home, open windows, check damp/leaks",
         "duration": "⏱ ~60–90 mins",
         "price": "Est. $0 USD",
@@ -112,6 +119,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Deep house & garden cleaning",
+        "taskSlug": "house-cleaning",
         "sub": "Indoor cleaning, sweeping & monsoon gutter prep",
         "duration": "⏱ 3–4 hours",
         "price": "Est. $0 USD",
@@ -125,6 +133,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Technician & CCTV supervision",
+        "taskSlug": "technician-visit",
         "sub": "Meet plumber, electrician, AC or CCTV technician",
         "duration": "⏱ 2–3 hours",
         "price": "Est. $0 USD",
@@ -138,6 +147,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Parked vehicle care",
+        "taskSlug": "parked-vehicle-care",
         "sub": "Start engine, check tire pressure & short drive",
         "duration": "⏱ ~45 mins",
         "price": "Est. $0 USD",
@@ -158,6 +168,7 @@ export const homeCategories: HomeCategory[] = [
     "tasks": [
       {
         "title": "Construction progress monitoring",
+        "taskSlug": "construction-monitoring",
         "sub": "Independent photo/video audit of site milestones",
         "duration": "⏱ ~90 mins",
         "price": "Est. $0 USD",
@@ -171,6 +182,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Land & boundary inspection",
+        "taskSlug": "property-inspection",
         "sub": "Check bare land, boundary fences & encroachment",
         "duration": "⏱ ~90 mins",
         "price": "Est. $0 USD",
@@ -184,6 +196,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Rental & Airbnb turnover",
+        "taskSlug": "airbnb-management",
         "sub": "Key handover, inventory check & cleaning prep",
         "duration": "⏱ 2–3 hours",
         "price": "Est. $0 USD",
@@ -204,6 +217,7 @@ export const homeCategories: HomeCategory[] = [
     "tasks": [
       {
         "title": "Grocery, medicine & market run",
+        "taskSlug": "buy-and-deliver",
         "sub": "Keells/Cargills, Osusala pharmacy or Pola fresh goods",
         "duration": "⏱ ~90 mins",
         "price": "Est. $0 USD",
@@ -217,6 +231,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Buy & courier abroad",
+        "taskSlug": "buy-and-send-abroad",
         "sub": "Source local Sri Lankan items & ship via DHL/EMS",
         "duration": "⏱ 2–3 hours",
         "price": "Est. $0 USD",
@@ -237,6 +252,7 @@ export const homeCategories: HomeCategory[] = [
     "tasks": [
       {
         "title": "Land Registry & deed extract",
+        "taskSlug": "land-registry-search",
         "sub": "Folios, title extracts & municipal tax checks",
         "duration": "⏱ Half-day",
         "price": "Est. $0 USD",
@@ -250,6 +266,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Notary, translation & utility follow-up",
+        "taskSlug": "notary-and-translation",
         "sub": "CEB, Water Board, SLT & certified translations",
         "duration": "⏱ 2–3 hours",
         "price": "Est. $0 USD",
@@ -270,6 +287,7 @@ export const homeCategories: HomeCategory[] = [
     "tasks": [
       {
         "title": "BIA Airport pickup / drop",
+        "taskSlug": "airport-pickup-and-drop",
         "sub": "Reliable, vetted driver for family or arriving guests",
         "duration": "⏱ Transfer",
         "price": "Est. $0 USD",
@@ -283,6 +301,7 @@ export const homeCategories: HomeCategory[] = [
       },
       {
         "title": "Vetted driver for the day",
+        "taskSlug": "driver-for-the-day",
         "sub": "Dedicated driver for family errands or day trips",
         "duration": "⏱ Full day",
         "price": "Est. $0 USD",
