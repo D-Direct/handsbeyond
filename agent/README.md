@@ -35,9 +35,7 @@ Changing this folder does not change handsbeyond.com.
    `d-direct/handsbeyond`. Project name `handsbeyond-agent`, root directory
    `agent`, build command `npm run build`, deploy command
    `npx wrangler deploy`. Add the build variables from `.env.example`.
-   Until this app is merged into `main`, the Worker's production branch is
-   set to the app's working branch (Settings > Builds > Production branch).
-   Switch it back to `main` after the merge.
+   The Worker's production branch is `main` (Settings > Builds > Branch control).
    When approved, add the custom domain `agent.handsbeyond.com` under the
    Worker's Settings > Domains & Routes.
 4. **Approving an agent** (until the coordinator dashboard exists): in
