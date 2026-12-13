@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Tag } from "@/components/ui";
 import { loadAgents, setAgentStatus, setAgentTask } from "@/lib/data";
@@ -77,7 +78,7 @@ function Agents() {
             <Card key={a.id} className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-lg font-bold">{a.full_name}</div>
+                  <Link href={`/users/agent/?id=${a.profile_id}`} className="text-lg font-bold hover:underline">{a.full_name}</Link>
                   <div className="text-sm text-muted">{[a.phone, a.profiles?.email].filter(Boolean).join(" · ")}</div>
                   <div className="text-xs text-muted">Signed up {dateTime(a.created_at)}{a.rating_count ? ` · ${a.rating_avg} ★ (${a.rating_count})` : ""}</div>
                 </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "@/lib/session";
 import { isConfigured } from "@/lib/supabase";
 
@@ -80,6 +80,7 @@ function TopBar() {
   const items = [
     { href: "/jobs/", label: "Jobs" },
     { href: "/agents/", label: "Agents" },
+    { href: "/users/", label: "Users" },
   ];
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-forest text-white">
@@ -131,5 +132,45 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <TopBar />
       <main className="mx-auto w-full max-w-[1400px] p-5">{children}</main>
     </>
+  );
+}
+
+/** Reads ?name= from the address (works with the static build). */
+export function useQueryParam(name: string): string | null | undefined {
+  const [v, setV] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
+    setV(new URLSearchParams(window.location.search).get(name));
+  }, [name]);
+  return v;
+}
+
+/** A titled block with its own Save button. */
+export function Section({ title, hint, children, onSave, busy, saved }: {
+  title: string; hint?: string; children: React.ReactNode; onSave?: () => void; busy?: boolean; saved?: string;
+}) {
+  return (
+    <Card className="flex flex-col gap-3">
+      <div>
+        <h2 className="text-lg font-bold">{title}</h2>
+        {hint && <p className="text-sm text-muted">{hint}</p>}
+      </div>
+      {children}
+      {onSave && (
+        <div className="flex items-center gap-3">
+          <Button busy={busy} onClick={onSave}>Save</Button>
+          {saved && <span className="text-sm font-semibold text-forest">{saved}</span>}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export function Check({ on, onChange, children }: { on: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2 text-sm">
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-pine" />
+      <span>{children}</span>
+    </label>
   );
 }

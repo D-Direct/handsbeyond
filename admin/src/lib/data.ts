@@ -22,7 +22,7 @@ export async function loadBookings(): Promise<Booking[]> {
 }
 
 const AGENT_FIELDS = `
-  id, full_name, phone, status, available, languages, home_lat, home_lng, rating_avg, rating_count, created_at,
+  id, profile_id, full_name, phone, status, available, languages, home_lat, home_lng, rating_avg, rating_count, created_at,
   profiles!agents_profile_id_fkey ( email ),
   agent_tasks ( task_id, approval_status, tasks ( name_en ) ),
   agent_areas ( district_id, town_id, districts ( name_en ), towns ( name_en ) )
@@ -104,5 +104,46 @@ export async function setAgentTask(agentId: string, taskId: number, approval: "a
     .update({ approval_status: approval, approved_by: adminId })
     .eq("agent_id", agentId)
     .eq("task_id", taskId);
+  if (error) throw error;
+}
+
+export type UserRow = {
+  id: string;
+  role: "customer" | "agent" | "coordinator" | "admin";
+  display_name: string | null;
+  email: string | null;
+  phone: string | null;
+  is_active: boolean;
+  created_at: string;
+  customers: { full_name: string; phone: string | null; country: string | null } | null;
+  agents: { full_name: string; phone: string; status: string } | null;
+};
+
+/** Every login, with its customer or agent details if it has them. */
+export async function loadUsers(): Promise<UserRow[]> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select(`id, role, display_name, email, phone, is_active, created_at,
+      customers ( full_name, phone, country ),
+      agents!agents_profile_id_fkey ( full_name, phone, status )`)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return ((data as unknown as (UserRow & { customers: unknown; agents: unknown })[]) || []).map((r) => ({
+    ...r,
+    // One-to-one links can come back as a list; keep the first.
+    customers: (Array.isArray(r.customers) ? r.customers[0] : r.customers) ?? null,
+    agents: (Array.isArray(r.agents) ? r.agents[0] : r.agents) ?? null,
+  })) as UserRow[];
+}
+
+/** Only an admin can change these; the database checks it too. */
+export async function updateUser(id: string, patch: Partial<Pick<UserRow, "role" | "is_active">>) {
+  const { error } = await supabase.from("profiles").update(patch).eq("id", id);
+  if (error) throw error;
+}
+
+/** Removes a test or dummy login and everything that belongs only to it. The database refuses if money is involved. */
+export async function deleteUser(id: string) {
+  const { error } = await supabase.rpc("admin_delete_user", { p_user: id });
   if (error) throw error;
 }
