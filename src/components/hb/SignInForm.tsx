@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { site } from "@/config/site";
 import { db } from "@/lib/supabase";
-import { createCustomer, useAuth } from "@/lib/useAuth";
+import { createCustomer, signOut, useAuth } from "@/lib/useAuth";
 import { nextPath } from "@/lib/nextPath";
+import { goToOtherAppIfNeeded } from "@/lib/otherApps";
 
 type Mode = "signin" | "signup";
+/** What kind of account is being created. */
+type Kind = "customer" | "agent";
 
 /** Friendlier wording for the messages the sign-in service sends back. */
 export function authMessage(e: { message?: string } | null | undefined) {
@@ -19,34 +22,30 @@ export function authMessage(e: { message?: string } | null | undefined) {
   return "Sorry, something went wrong. Please try again, or email us at " + site.email + ".";
 }
 
-/**
- * Admins use the same sign-in as customers. If the person who just signed in
- * is an admin, send them to the admin site, passing the session in the part
- * of the address after "#" (never sent to any server) so they don't have to
- * sign in again. Returns true when it is sending them there.
- */
-async function goToAdminIfAdmin(): Promise<boolean> {
-  const { data: s } = await db().auth.getSession();
-  const session = s.session;
-  if (!session) return false;
-  const { data } = await db().from("profiles").select("role").eq("id", session.user.id).maybeSingle();
-  if ((data as { role?: string } | null)?.role !== "admin") return false;
-  const hash = new URLSearchParams({ access_token: session.access_token, refresh_token: session.refresh_token });
-  window.location.replace(`${site.adminUrl}/login/#${hash.toString()}`);
-  return true;
-}
-
 export function SignInForm() {
   const { ready, user } = useAuth();
   const [mode, setMode] = useState<Mode>("signin");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [forgot, setForgot] = useState(false);
+  const [kind, setKind] = useState<Kind>("customer");
+  const signingOut = useRef(false);
 
-  // ?mode=signup opens "Create account" first.
+  // ?mode=signup opens "Create account" first; ?type=agent picks the agent account.
+  // ?signout=1 comes from "Sign out" in the agent app: sign out here too.
   useEffect(() => {
     const t = window.setTimeout(() => {
-      if (new URLSearchParams(window.location.search).get("mode") === "signup") setMode("signup");
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("mode") === "signup") setMode("signup");
+      if (q.get("type") === "agent") setKind("agent");
+      if (q.get("signout") === "1") {
+        signingOut.current = true;
+        q.delete("signout");
+        window.history.replaceState(null, "", `${window.location.pathname}${q.size ? `?${q}` : ""}`);
+        signOut().finally(() => {
+          signingOut.current = false;
+        });
+      }
     }, 0);
     return () => window.clearTimeout(t);
   }, []);
@@ -54,8 +53,9 @@ export function SignInForm() {
   // Already signed in: go on.
   useEffect(() => {
     if (!ready || !user || busy) return;
-    goToAdminIfAdmin().then((admin) => {
-      if (!admin) window.location.replace(nextPath());
+    if (signingOut.current || /[?&]signout=1/.test(window.location.search)) return;
+    goToOtherAppIfNeeded().then((away) => {
+      if (!away) window.location.replace(nextPath());
     });
   }, [ready, user, busy]);
 
@@ -72,7 +72,14 @@ export function SignInForm() {
         if (error) throw error;
       } else {
         const full_name = String(f.get("name") || "").trim();
-        const { data, error } = await db().auth.signUp({ email, password, options: { data: { name: full_name } } });
+        const phone = String(f.get("phone") || "").trim();
+        const agent = kind === "agent";
+        const { data, error } = await db().auth.signUp({
+          email,
+          password,
+          // "role: agent" makes the database set this login up as an agent.
+          options: { data: agent ? { name: full_name, role: "agent" } : { name: full_name } },
+        });
         if (error) throw error;
         if (!data.user || !data.session) {
           // Only happens if "Confirm email" is turned on in Supabase.
@@ -80,13 +87,19 @@ export function SignInForm() {
           setBusy(false);
           return;
         }
-        await createCustomer(data.user, {
-          full_name,
-          phone: String(f.get("phone") || "").trim(),
-          country: String(f.get("country") || "").trim(),
-        });
+        if (agent) {
+          // Starts as a new application; only the team can approve it.
+          const { error: e3 } = await db().from("agents").insert({ profile_id: data.user.id, full_name, phone });
+          if (e3) throw e3;
+        } else {
+          await createCustomer(data.user, {
+            full_name,
+            phone,
+            country: String(f.get("country") || "").trim(),
+          });
+        }
       }
-      if (await goToAdminIfAdmin()) return;
+      if (await goToOtherAppIfNeeded(mode === "signup" ? "/join/profile/" : undefined)) return;
       window.location.replace(nextPath());
     } catch (e2) {
       setErr(authMessage(e2 as { message?: string }));
@@ -105,6 +118,7 @@ export function SignInForm() {
   }
 
   const signup = mode === "signup";
+  const agent = signup && kind === "agent";
 
   return (
     <div className="form-card acct-card">
@@ -117,7 +131,23 @@ export function SignInForm() {
         </button>
       </div>
 
-      {site.googleSignIn && (
+      {signup && (
+        <fieldset className="acct-kind">
+          <legend>What would you like to do?</legend>
+          <label className={kind === "customer" ? "on" : ""}>
+            <input type="radio" name="kind" value="customer" checked={kind === "customer"} onChange={() => setKind("customer")} />
+            <strong>I need help for my family</strong>
+            <span>Book visits and errands for loved ones and places in Sri Lanka.</span>
+          </label>
+          <label className={kind === "agent" ? "on" : ""}>
+            <input type="radio" name="kind" value="agent" checked={kind === "agent"} onChange={() => setKind("agent")} />
+            <strong>I want to work as an agent</strong>
+            <span>Earn by helping families in your area. We check and approve every agent.</span>
+          </label>
+        </fieldset>
+      )}
+
+      {site.googleSignIn && !agent && (
         <>
           <button type="button" className="btn btn-outline acct-google" onClick={google}>
             <span aria-hidden="true" className="acct-g">G</span> Continue with Google
@@ -145,19 +175,21 @@ export function SignInForm() {
         </div>
         {signup && (
           <>
-            <div className="field">
+            <div className={agent ? "field full" : "field"}>
               <label htmlFor="phone">WhatsApp number</label>
-              <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder="+65 / +44 / +61 / +1" />
+              <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder={agent ? "e.g., +94 77 123 4567" : "+65 / +44 / +61 / +1"} />
             </div>
-            <div className="field">
-              <label htmlFor="country">Where you live now</label>
-              <input id="country" name="country" type="text" autoComplete="country-name" placeholder="e.g., Singapore" />
-            </div>
+            {!agent && (
+              <div className="field">
+                <label htmlFor="country">Where you live now</label>
+                <input id="country" name="country" type="text" autoComplete="country-name" placeholder="e.g., Singapore" />
+              </div>
+            )}
             <div className="field full">
               <label className="acct-check">
                 <input type="checkbox" name="consent" required />
                 <span>
-                  I agree that {site.name} may store these details and contact me about my requests, as described in the{" "}
+                  I agree that {site.name} may store these details and contact me about {agent ? "my application to become an agent" : "my requests"}, as described in the{" "}
                   <Link href="/privacy/">privacy notice</Link>.
                 </span>
               </label>
@@ -171,9 +203,14 @@ export function SignInForm() {
         )}
         <div className="field full">
           <button className="btn btn-primary" type="submit" disabled={busy}>
-            {busy ? "Please wait…" : signup ? "Create my account" : "Sign in"}
+            {busy ? "Please wait…" : agent ? "Create my agent account" : signup ? "Create my account" : "Sign in"}
           </button>
         </div>
+        {agent && (
+          <p className="field full acct-small">
+            Next, you&apos;ll add your details in the agent app. Your account shows as &ldquo;Pending approval&rdquo; until our team has checked them.
+          </p>
+        )}
         {!signup && (
           <p className="field full acct-small">
             {forgot ? (

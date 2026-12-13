@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/* Hands Beyond brand colours (same palette as the website). */
+@theme {
+  --font-sans: var(--font-dm-sans), var(--font-sinhala), system-ui, sans-serif;
+  --font-serif: var(--font-dm-serif), Georgia, serif;
+
+  --color-forest: #173326;
+  --color-pine: #244c3a;
+  --color-leaf: #32634d;
+  --color-mint: #eff4f0;
+  --color-sage: #dce5dc;
+  --color-gold: #d6a66b;
+  --color-sand: #fbf3e6;
+  --color-sandline: #efd9b6;
+  --color-bark: #6b4a1e;
+  --color-ember: #9e3b2b;
+  --color-blush: #fdf4f2;
+  --color-ivory: #f5f1e8;
+  --color-paper: #fcfbf8;
+  --color-ink: #26302b;
+  --color-muted: #5f6b64;
+  --color-line: #e5e2d7;
+  --color-edge: #cfcabb;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-ivory);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  input, textarea, select, button {
+    font: inherit;
+  }
+}

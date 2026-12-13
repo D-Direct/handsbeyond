@@ -53,6 +53,14 @@ export const site = {
    */
   adminUrl: (process.env.NEXT_PUBLIC_ADMIN_URL || "https://handsbeyond-admin.handsbeyond.workers.dev").replace(/\/$/, ""),
 
+  /**
+   * The agent app. Agents who sign up or sign in on this website are sent
+   * there, already signed in, to fill in their details and wait for approval.
+   * Change with NEXT_PUBLIC_AGENT_URL in Cloudflare once agent.handsbeyond.com
+   * is set up.
+   */
+  agentUrl: (process.env.NEXT_PUBLIC_AGENT_URL || "https://handsbeyond-agent.handsbeyond.workers.dev").replace(/\/$/, ""),
+
   /** Currency shown on sample prices, e.g. "LKR 12,000". */
   currency: "LKR",
   /** Service fee shown in the pricing guide (example only). */
