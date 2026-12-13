@@ -46,6 +46,7 @@ export type Booking = {
 
 export type Agent = {
   id: string;
+  profile_id: string;
   full_name: string;
   phone: string;
   status: AgentStatus;

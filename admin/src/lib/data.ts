@@ -22,7 +22,7 @@ export async function loadBookings(): Promise<Booking[]> {
 }
 
 const AGENT_FIELDS = `
-  id, full_name, phone, status, available, languages, home_lat, home_lng, rating_avg, rating_count, created_at,
+  id, profile_id, full_name, phone, status, available, languages, home_lat, home_lng, rating_avg, rating_count, created_at,
   profiles!agents_profile_id_fkey ( email ),
   agent_tasks ( task_id, approval_status, tasks ( name_en ) ),
   agent_areas ( district_id, town_id, districts ( name_en ), towns ( name_en ) )

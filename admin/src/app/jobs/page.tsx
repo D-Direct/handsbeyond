@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AdminShell, Button, Card, Loading, Notice, Row, Tag, inputCls } from "@/components/ui";
+import { AdminShell, Button, Card, Loading, Notice, Row, Tag, inputCls, useQueryParam } from "@/components/ui";
 import { assignJob, cancelJob, fit, loadAgents, loadBookings, withdrawOffer } from "@/lib/data";
 import { ago, canAssign, dateTime, km, mapLink, money, offerWords, stage, whatsapp } from "@/lib/format";
 import { errorText } from "@/lib/supabase";
@@ -45,6 +45,14 @@ function Jobs() {
   const [filter, setFilter] = useState<Filter>("action");
   const [selected, setSelected] = useState<string | null>(null);
   const [refreshedAt, setRefreshedAt] = useState<Date | null>(null);
+  const jobParam = useQueryParam("job");
+
+  useEffect(() => {
+    if (!jobParam) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- open the job named in the address
+    setSelected(jobParam);
+    setFilter("all");
+  }, [jobParam]);
 
   const refresh = useCallback(async () => {
     try {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Tag, inputCls } from "@/components/ui";
 import { deleteUser, loadUsers, updateUser, type UserRow } from "@/lib/data";
@@ -121,7 +122,11 @@ function Users() {
             <div key={u.id} className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 last:border-0">
               <div className="min-w-[220px] flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold">{nameOf(u)}</span>
+                  {u.role === "agent" || u.role === "customer" ? (
+                    <Link href={`/users/${u.role}/?id=${u.id}`} className="font-semibold text-pine hover:underline">{nameOf(u)}</Link>
+                  ) : (
+                    <span className="font-semibold">{nameOf(u)}</span>
+                  )}
                   {me && <Tag kind="grey">You</Tag>}
                   {!u.is_active && <Tag kind="red">Access off</Tag>}
                   {u.role === "agent" && u.agents && <Tag kind={u.agents.status === "approved" ? "green" : "sand"}>{u.agents.status.replace("_", " ")}</Tag>}
