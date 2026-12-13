@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { site } from "@/config/site";
 import { db } from "@/lib/supabase";
-import { createCustomer, useAuth } from "@/lib/useAuth";
+import { createCustomer, signOut, useAuth } from "@/lib/useAuth";
 import { nextPath } from "@/lib/nextPath";
 import { goToOtherAppIfNeeded } from "@/lib/otherApps";
 
@@ -29,15 +29,22 @@ export function SignInForm() {
   const [err, setErr] = useState("");
   const [forgot, setForgot] = useState(false);
   const [kind, setKind] = useState<Kind>("customer");
+  const signingOut = useRef(false);
 
   // ?mode=signup opens "Create account" first; ?type=agent picks the agent account.
+  // ?signout=1 comes from "Sign out" in the agent app: sign out here too.
   useEffect(() => {
     const t = window.setTimeout(() => {
       const q = new URLSearchParams(window.location.search);
       if (q.get("mode") === "signup") setMode("signup");
-      if (q.get("type") === "agent") {
-        setMode("signup");
-        setKind("agent");
+      if (q.get("type") === "agent") setKind("agent");
+      if (q.get("signout") === "1") {
+        signingOut.current = true;
+        q.delete("signout");
+        window.history.replaceState(null, "", `${window.location.pathname}${q.size ? `?${q}` : ""}`);
+        signOut().finally(() => {
+          signingOut.current = false;
+        });
       }
     }, 0);
     return () => window.clearTimeout(t);
@@ -46,6 +53,7 @@ export function SignInForm() {
   // Already signed in: go on.
   useEffect(() => {
     if (!ready || !user || busy) return;
+    if (signingOut.current || /[?&]signout=1/.test(window.location.search)) return;
     goToOtherAppIfNeeded().then((away) => {
       if (!away) window.location.replace(nextPath());
     });
@@ -91,7 +99,7 @@ export function SignInForm() {
           });
         }
       }
-      if (await goToOtherAppIfNeeded()) return;
+      if (await goToOtherAppIfNeeded(mode === "signup" ? "/join/profile/" : undefined)) return;
       window.location.replace(nextPath());
     } catch (e2) {
       setErr(authMessage(e2 as { message?: string }));

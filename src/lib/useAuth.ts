@@ -39,6 +39,9 @@ async function loadCustomer(user: User | null) {
     .select("id, profile_id, full_name, email, phone, country, marketing_consent")
     .eq("profile_id", user.id)
     .maybeSingle();
+  // Signed out (or someone else signed in) while this was loading: ignore it.
+  const { data: now } = await db().auth.getSession();
+  if (now.session?.user.id !== user.id) return;
   // Keep a row we just created if this read started before it was saved.
   const kept = state.customer?.profile_id === user.id ? state.customer : null;
   set({ ready: true, user, customer: (data as Customer | null) ?? kept });

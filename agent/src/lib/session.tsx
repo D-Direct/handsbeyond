@@ -16,6 +16,26 @@ type Ctx = {
 
 const SessionContext = createContext<Ctx | null>(null);
 
+/**
+ * The main website signs agents in and sends them here with the session in
+ * the part of the address after "#" (never sent to any server). Save it,
+ * clear it from the address, and go to the page it names (e.g. sign-up).
+ */
+async function takeHandover() {
+  const h = new URLSearchParams(window.location.hash.slice(1));
+  const access_token = h.get("access_token");
+  const refresh_token = h.get("refresh_token");
+  if (!access_token || !refresh_token) return;
+  const next = h.get("next") || "";
+  await supabase.auth.setSession({ access_token, refresh_token });
+  if (next.startsWith("/") && !next.startsWith("//") && next !== window.location.pathname) {
+    // Open that page fresh; the session is already saved on this phone.
+    window.location.replace(next);
+    await new Promise(() => {});
+  }
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+}
+
 /** Keeps track of who is logged in, their profile and their agent record. */
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -53,7 +73,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setReady(true);
       return;
     }
-    supabase.auth.getSession().then(({ data }) => load(data.session));
+    takeHandover().then(() => supabase.auth.getSession()).then(({ data }) => load(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       // Deferred: database calls made inside this callback can stall the client.
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") setTimeout(() => load(s), 0);

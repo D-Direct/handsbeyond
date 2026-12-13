@@ -14,11 +14,6 @@ export const supabase = createClient(url || "https://example.supabase.co", anonK
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" },
 });
 
-/** "code" is a stop-gap until an email sender is set up (needs "Confirm email" off in Supabase). */
-const method = process.env.NEXT_PUBLIC_LOGIN_METHOD;
-export const loginMethod: "phone" | "email" | "code" =
-  method === "phone" ? "phone" : method === "code" ? "code" : "email";
-
 export const supportPhone = process.env.NEXT_PUBLIC_SUPPORT_PHONE || "";
 
 /** Turns a database error into a short message for the agent. */

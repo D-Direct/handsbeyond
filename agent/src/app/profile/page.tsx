@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useLang, type TKey } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
+import { signInUrl } from "@/lib/website";
 import { fileUrl } from "@/lib/files";
 import { Icon, type IconName } from "@/components/Icon";
 import { Card, Loading, Screen, Tag, useGuard } from "@/components/ui";
@@ -14,7 +14,6 @@ export default function Profile() {
   const ok = useGuard("agent");
   const { t, lang, setLang } = useLang();
   const { agent, session, signOut } = useSession();
-  const router = useRouter();
   const [photo, setPhoto] = useState<string | null>(null);
 
   useEffect(() => {
@@ -71,7 +70,7 @@ export default function Profile() {
           ))}
         </div>
       </Card>
-      <button type="button" onClick={async () => { await signOut(); router.replace("/login/"); }}
+      <button type="button" onClick={async () => { await signOut(); window.location.replace(signInUrl(true)); }}
         className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line bg-white font-semibold text-ember">
         <Icon name="out" size={20} />{t("logOut")}
       </button>

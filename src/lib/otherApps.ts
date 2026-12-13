@@ -10,7 +10,18 @@ import { db } from "./supabase";
  * (never sent to any server) so they don't have to sign in again.
  * Returns true when it is sending them there.
  */
-export async function goToOtherAppIfNeeded(): Promise<boolean> {
+/**
+ * The agent app's address. On a Cloudflare preview of this website
+ * ("<name>-handsbeyond.<account>.workers.dev") the agent app preview with the
+ * same name is used, so a preview can be tried end to end.
+ */
+function agentAppUrl() {
+  const m = window.location.hostname.match(/^(.+)-handsbeyond\.handsbeyond\.workers\.dev$/);
+  return m ? `https://${m[1]}-handsbeyond-agent.handsbeyond.workers.dev` : site.agentUrl;
+}
+
+/** `next`: the agent app page to open, e.g. "/join/profile/" right after sign-up. */
+export async function goToOtherAppIfNeeded(next?: string): Promise<boolean> {
   const { data: s } = await db().auth.getSession();
   const session = s.session;
   if (!session) return false;
@@ -29,9 +40,9 @@ export async function goToOtherAppIfNeeded(): Promise<boolean> {
       expires_in: String(session.expires_in),
       expires_at: String(session.expires_at ?? ""),
       token_type: "bearer",
-      type: "signup",
     });
-    window.location.replace(`${site.agentUrl}/#${hash.toString()}`);
+    if (next) hash.set("next", next);
+    window.location.replace(`${agentAppUrl()}/#${hash.toString()}`);
     return true;
   }
   return false;

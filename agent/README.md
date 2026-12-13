@@ -24,13 +24,13 @@ Changing this folder does not change handsbeyond.com.
 1. **Database**: after `supabase/schema.sql` and `seed.sql`, run
    `supabase/agent_app.sql` in Supabase > SQL Editor. It adds private file
    storage and the job functions. Safe to run again.
-2. **Supabase login settings** (Authentication):
-   - URL Configuration > Redirect URLs: add the app's addresses, e.g.
-     `https://agent.handsbeyond.com/**` and the Cloudflare preview address.
-   - Email login (for now): Email Templates > Magic Link: add `{{ .Token }}`
-     so the email shows a 6-digit code as well as the link.
-   - SMS login (later): Providers > Phone: connect an SMS provider, then set
-     `NEXT_PUBLIC_LOGIN_METHOD=phone`.
+2. **Login**: agents sign in and sign up on the main website
+   (`/sign-in/`, "I want to work as an agent"), which sends them here
+   already signed in. This app has no login page of its own: signed-out
+   visitors are sent to the website, and signing out here signs out there
+   too. Set `NEXT_PUBLIC_WEBSITE_URL` if the website is not at
+   `https://handsbeyond.com`. Language is changed in the app (Profile, or
+   the switch at the top of each screen).
 3. **Cloudflare**: Workers & Pages > Create > Import a repository >
    `d-direct/handsbeyond`. Project name `handsbeyond-agent`, root directory
    `agent`, build command `npm run build`, deploy command
