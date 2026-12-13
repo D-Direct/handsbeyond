@@ -10,14 +10,19 @@ import { db } from "./supabase";
  * (never sent to any server) so they don't have to sign in again.
  * Returns true when it is sending them there.
  */
+/** Only our own addresses may receive a session. */
+const OURS = /^https:\/\/([a-z0-9-]+\.)*(handsbeyond\.com|handsbeyond\.workers\.dev)$/;
+
 /**
- * The agent app's address. On a Cloudflare preview of this website
- * ("<name>-handsbeyond.<account>.workers.dev") the agent app preview with the
- * same name is used, so a preview can be tried end to end.
+ * The agent app's address. For trying a preview end to end, a link to this
+ * site can name an agent app preview with ?agentapp=<address> (only our own
+ * addresses are accepted); it is remembered until the browser tab closes.
  */
 function agentAppUrl() {
-  const m = window.location.hostname.match(/^(.+)-handsbeyond\.handsbeyond\.workers\.dev$/);
-  return m ? `https://${m[1]}-handsbeyond-agent.handsbeyond.workers.dev` : site.agentUrl;
+  const fromLink = new URLSearchParams(window.location.search).get("agentapp")?.replace(/\/$/, "");
+  if (fromLink && OURS.test(fromLink)) window.sessionStorage.setItem("hb-agentapp", fromLink);
+  const saved = window.sessionStorage.getItem("hb-agentapp");
+  return saved && OURS.test(saved) ? saved : site.agentUrl;
 }
 
 /** `next`: the agent app page to open, e.g. "/join/profile/" right after sign-up. */
@@ -42,6 +47,8 @@ export async function goToOtherAppIfNeeded(next?: string): Promise<boolean> {
       token_type: "bearer",
     });
     if (next) hash.set("next", next);
+    // So "Sign out" in the agent app comes back to this site (matters for previews).
+    hash.set("site", window.location.origin);
     window.location.replace(`${agentAppUrl()}/#${hash.toString()}`);
     return true;
   }

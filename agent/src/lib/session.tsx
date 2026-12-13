@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { Session } from "@supabase/supabase-js";
 import { supabase, isConfigured } from "./supabase";
 import type { Agent, Profile } from "./types";
+import { rememberWebsite } from "./website";
 
 type Ctx = {
   ready: boolean;
@@ -27,6 +28,7 @@ async function takeHandover() {
   const refresh_token = h.get("refresh_token");
   if (!access_token || !refresh_token) return;
   const next = h.get("next") || "";
+  rememberWebsite(h.get("site"));
   await supabase.auth.setSession({ access_token, refresh_token });
   if (next.startsWith("/") && !next.startsWith("//") && next !== window.location.pathname) {
     // Open that page fresh; the session is already saved on this phone.
