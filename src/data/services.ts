@@ -4,8 +4,8 @@
  * The groups, tasks, "what's included" points and sample prices now come from
  * the database (Supabase tables task_groups, tasks, task_highlights). They are
  * read when the site is built (scripts/fetch-catalog.mjs) and saved to
- * catalog.generated.json. To change a task or price: edit it in Supabase, then
- * redeploy the site in Cloudflare.
+ * catalog.generated.json. To change a task or price: edit it in the admin app's
+ * Tasks tab, then press "Publish to website" there.
  *
  * SAMPLE PRICES ARE EXAMPLES ONLY, in Sri Lankan rupees (LKR). Price types:
  *   fixed    – one price agreed upfront
@@ -40,6 +40,10 @@ export type Task = {
   needsPerson: boolean;
   /** The request must say where (a saved place). */
   needsPlace: boolean;
+  /** How long it usually takes, e.g. "~60–90 mins". */
+  duration?: string;
+  /** Shown in the home page "What do you need help with?" section. */
+  onHome?: boolean;
 };
 
 export type Group = {

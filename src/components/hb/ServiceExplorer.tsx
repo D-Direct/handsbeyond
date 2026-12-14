@@ -61,7 +61,7 @@ export function ServiceExplorer() {
               {task.desc}
             </p>
             <div className="preview-meta">
-              <span className="meta-chip">{task.duration}</span>
+              {task.duration && <span className="meta-chip">{task.duration}</span>}
               <span className="meta-chip">{task.price}</span>
               <span className="meta-chip">📸 Start + Finish Photos</span>
             </div>

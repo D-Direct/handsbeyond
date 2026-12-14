@@ -33,6 +33,7 @@ export type TaskRow = {
   price_unit: string | null;
   price_note: string | null;
   status: PublishStatus;
+  show_on_home: boolean;
   needs_receiving_party: boolean;
   needs_place: boolean;
   commission_pct: number | null;

@@ -101,7 +101,7 @@ function Tasks() {
             {list.length === 0 && <p className="py-2 text-sm text-muted">No tasks in this group yet.</p>}
             {list.map((t) => (
               <Link key={t.id} href={`/tasks/edit/?id=${t.id}`}
-                className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-xl px-2 py-2 hover:bg-mint sm:grid-cols-[1fr_200px_110px]">
+                className="grid grid-cols-[1fr_auto] items-center gap-3 rounded-xl px-2 py-2 hover:bg-mint sm:grid-cols-[1fr_200px_200px]">
                 <div className="min-w-0">
                   <div className="font-semibold">{t.name_en}</div>
                   <div className="truncate text-xs text-muted">{t.summary || "No summary yet"}</div>
@@ -109,7 +109,10 @@ function Tasks() {
                 <div className="hidden text-sm sm:block">
                   {t.sample_price != null ? `${money(t.sample_price)} ${t.price_unit || ""}` : <span className="text-muted">Price on quote</span>}
                 </div>
-                <div className="justify-self-end"><Tag kind={STATUS_WORDS[t.status].tone}>{STATUS_WORDS[t.status].label}</Tag></div>
+                <div className="flex gap-1.5 justify-self-end">
+                  {t.show_on_home && t.status !== "hidden" && <Tag kind="green">Home page</Tag>}
+                  <Tag kind={STATUS_WORDS[t.status].tone}>{STATUS_WORDS[t.status].label}</Tag>
+                </div>
               </Link>
             ))}
           </Card>

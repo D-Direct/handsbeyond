@@ -18,7 +18,7 @@ export default function TaskEditPage() {
 /** What the form holds: text boxes stay as text until saving. */
 type Form = {
   group_id: string; name_en: string; slug: string; summary: string; description: string; duration_text: string;
-  highlights: string; sort_order: string; status: PublishStatus;
+  highlights: string; sort_order: string; status: PublishStatus; show_on_home: boolean;
   default_pricing_method_id: string; sample_price: string; price_unit: string; price_note: string;
   needs_receiving_party: boolean; needs_place: boolean;
   commission_pct: string; needs_approval: boolean; assignment: "coordinator" | "open_pool";
@@ -28,7 +28,7 @@ type Form = {
 
 const EMPTY: Form = {
   group_id: "", name_en: "", slug: "", summary: "", description: "", duration_text: "", highlights: "", sort_order: "",
-  status: "hidden", default_pricing_method_id: "", sample_price: "", price_unit: "per job", price_note: "",
+  status: "hidden", show_on_home: false, default_pricing_method_id: "", sample_price: "", price_unit: "per job", price_note: "",
   needs_receiving_party: true, needs_place: true,
   commission_pct: "", needs_approval: false, assignment: "coordinator",
   offer_reply_minutes: "", nobody_home_wait_minutes: "", counter_offer_max_ratio: "", cancel_cutoff_hours: "", team_notes: "",
@@ -51,7 +51,7 @@ function TaskEdit() {
   const [groups, setGroups] = useState<TaskGroup[]>([]);
   const [methods, setMethods] = useState<PricingMethod[]>([]);
   const [settings, setSettings] = useState<Record<string, string>>({});
-  const [slugs, setSlugs] = useState<{ id: number; slug: string }[]>([]);
+  const [slugs, setSlugs] = useState<{ id: number; slug: string; group_id: number; show_on_home: boolean; status: PublishStatus }[]>([]);
   const [jobs, setJobs] = useState(0);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,14 +63,14 @@ function TaskEdit() {
       supabase.from("task_groups").select("*").order("sort_order"),
       supabase.from("pricing_methods").select("id, code, name").in("code", MAIN_METHODS).order("sort_order"),
       supabase.from("settings").select("key, value"),
-      supabase.from("tasks").select("id, slug"),
+      supabase.from("tasks").select("id, slug, group_id, show_on_home, status"),
     ]);
     const e = g.error || m.error || s.error || sl.error;
     if (e) setErr(errorText(e));
     setGroups((g.data as TaskGroup[]) || []);
     setMethods((m.data as PricingMethod[]) || []);
     setSettings(Object.fromEntries((s.data || []).map((r) => [r.key, r.value])));
-    setSlugs((sl.data as { id: number; slug: string }[]) || []);
+    setSlugs((sl.data as typeof slugs) || []);
 
     if (id) {
       const [t, h, b] = await Promise.all([
@@ -87,7 +87,7 @@ function TaskEdit() {
         setF({
           group_id: str(r.group_id), name_en: r.name_en, slug: r.slug, summary: r.summary || "", description: r.description || "",
           duration_text: r.duration_text || "", highlights: (h.data || []).map((x) => x.text_en).join("\n"), sort_order: str(r.sort_order),
-          status: r.status, default_pricing_method_id: str(r.default_pricing_method_id), sample_price: str(r.sample_price),
+          status: r.status, show_on_home: !!r.show_on_home, default_pricing_method_id: str(r.default_pricing_method_id), sample_price: str(r.sample_price),
           price_unit: r.price_unit || "", price_note: r.price_note || "",
           needs_receiving_party: r.needs_receiving_party, needs_place: r.needs_place,
           commission_pct: str(r.commission_pct), needs_approval: r.needs_approval, assignment: r.assignment,
@@ -120,8 +120,12 @@ function TaskEdit() {
   const method = methods.find((m) => String(m.id) === f.default_pricing_method_id);
   const isQuote = !method || ["quotes", "quote_after_inspection", "partner_rates"].includes(method.code);
 
+  // Other tasks in the same group already on the home page.
+  const homeOthers = slugs.filter((s) => s.group_id === Number(f.group_id) && s.show_on_home && s.status !== "hidden" && s.id !== original?.id).length;
+
   // Friendly reminders that don't stop saving.
   const warnings: string[] = [];
+  if (f.show_on_home && f.status !== "hidden" && homeOthers >= 4) warnings.push(`This group already has ${homeOthers} tasks on the home page; only the first 4 (by order) are shown.`);
   if (f.status !== "hidden") {
     if (!f.summary.trim()) warnings.push("It has no short summary for the website.");
     if (!f.description.trim()) warnings.push("It has no description for the website.");
@@ -152,6 +156,7 @@ function TaskEdit() {
       duration_text: f.duration_text.trim() || null,
       sort_order: n("sort_order", "Order", (x) => x >= 0, "must be 0 or more.", true) ?? 0,
       status: f.status,
+      show_on_home: f.show_on_home,
       default_pricing_method_id: f.default_pricing_method_id ? Number(f.default_pricing_method_id) : null,
       sample_price: n("sample_price", "Sample price", (x) => x >= 0, "can't be negative."),
       price_unit: f.price_unit.trim() || null,
@@ -275,6 +280,12 @@ function TaskEdit() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id="dur" label="How long it takes" {...text("duration_text")} placeholder="e.g. ~60–90 mins" />
           <Field id="order" label="Order in its group" {...text("sort_order")} inputMode="numeric" placeholder="1 = first" />
+        </div>
+        <div>
+          <Check on={f.show_on_home} onChange={(v) => set("show_on_home", v)}>Show on the home page (&quot;What do you need help with?&quot;)</Check>
+          <p className="mt-1 text-xs text-muted">
+            Up to 4 tasks per group fit there. This group has {homeOthers} other task{homeOthers === 1 ? "" : "s"} on the home page. Home page prices stay at $0 until the team confirms them.
+          </p>
         </div>
       </Card>
 
