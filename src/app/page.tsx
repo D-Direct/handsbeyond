@@ -49,10 +49,10 @@ export default function Home() {
               Vetted local agents across Sri Lanka for parent check-ins, home care, property upkeep, and paperwork—with a door-code check and photo proof on every visit.
             </p>
             <div className="hero-actions">
-              <a className="btn btn-light" href="#request">
+              <a className="btn btn-primary" href="#request">
                 Request help or join waitlist ↗
               </a>
-              <ReportButton className="btn btn-ghost-light">See a sample visit report</ReportButton>
+              <ReportButton className="btn btn-outline">See a sample visit report</ReportButton>
             </div>
             <div className="hero-badges">
               <span>
