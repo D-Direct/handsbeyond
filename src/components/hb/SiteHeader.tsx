@@ -25,7 +25,7 @@ export function SiteHeader() {
         <div className="container nav">
           <Link className="brand" href="/" aria-label="Hands Beyond home">
             {/* eslint-disable-next-line @next/next/no-img-element -- static site: SVG logo */}
-            <img src="/brand/hands-beyond-logo.svg" alt="Hands Beyond – trusted local help" width={1152} height={243} />
+            <img src="/brand/hands-beyond-logo.svg" alt="Hands Beyond – trusted local help" width={1200} height={270} />
           </Link>
           <nav className="nav-links" aria-label="Main">
             {links.map((l) => (

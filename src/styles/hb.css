@@ -90,7 +90,7 @@ html { scroll-behavior: smooth; }
   backdrop-filter: blur(14px); }
 .hb .nav { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .hb .brand { display: block; line-height: 0; flex-shrink: 0; }
-.hb .brand img { display: block; height: 46px; width: auto; }
+.hb .brand img { display: block; height: 60px; width: auto; margin-left: -16px; }
 .hb .nav-links { display: flex; align-items: center; gap: 26px; font-size: 0.88rem; font-weight: 600; color: #48544D; }
 .hb .nav-links a:hover, .hb .nav-links a.active { color: var(--green); }
 .hb .nav-actions { display: flex; align-items: center; gap: 10px; }
@@ -420,7 +420,7 @@ html { scroll-behavior: smooth; }
   color: var(--green); }
 .hb footer { background: var(--green-dark); color: #EAF0EA; padding: 62px 0 28px; }
 .hb .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.1fr; gap: 36px; }
-.hb .footer-brand img { display: block; width: 240px; max-width: 100%; height: auto; }
+.hb .footer-brand img { display: block; width: 280px; max-width: 100%; height: auto; margin-left: -16px; }
 .hb footer p, .hb footer a { font-size: 0.88rem; color: #BCC9BF; }
 .hb footer a:hover { color: var(--white); }
 .hb .footer-links { display: grid; gap: 10px; }
@@ -472,7 +472,7 @@ html { scroll-behavior: smooth; }
 .hb .container { width: min(100% - 32px, var(--max)); }
 .hb .nav-links, .hb .nav-actions { display: none; }
 .hb .menu-toggle { display: block; }
-.hb .brand img { height: 40px; }
+.hb .brand img { height: 50px; margin-left: -13px; }
 .hb .mobile-menu {
     position: absolute;
     top: 80px;
@@ -535,7 +535,7 @@ html, .hb { overflow-x: clip; }
 .hb #services .explorer-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 2vw, 28px); }
 .hb #services .task-pill { padding: 14px 16px; }
 .hb #services .task-preview { padding: clamp(18px, 2.6vh, 26px) clamp(20px, 2vw, 28px); top: 96px; }
-.hb #services #prev-title { font-size: clamp(1.35rem, 2.6vh, 1.7rem) !important; margin: 4px 0 8px; }
+.hb #services #prev-title { font-size: clamp(1.35rem, 2.6vh, 1.7rem) !important; margin: 4px 0 8px; letter-spacing: 0.03em; }
 .hb #services #prev-desc { margin-bottom: 0; font-size: 0.95rem; line-height: 1.5; }
 .hb .cat-tab.active:hover { color: var(--white); }
 .hb #services .preview-meta { margin: 12px 0 12px; gap: 8px; }
