@@ -48,18 +48,18 @@ export const site = {
 
   /**
    * The team's admin site. When an admin signs in on this website they are
-   * sent there, already signed in. Change with NEXT_PUBLIC_ADMIN_URL in
-   * Cloudflare once admin.handsbeyond.com is set up.
+   * sent there, already signed in. Can be overridden with NEXT_PUBLIC_ADMIN_URL
+   * in Cloudflare (e.g. to try a preview).
    */
-  adminUrl: (process.env.NEXT_PUBLIC_ADMIN_URL || "https://handsbeyond-admin.handsbeyond.workers.dev").replace(/\/$/, ""),
+  adminUrl: (process.env.NEXT_PUBLIC_ADMIN_URL || "https://admin.handsbeyond.com").replace(/\/$/, ""),
 
   /**
    * The agent app. Agents who sign up or sign in on this website are sent
    * there, already signed in, to fill in their details and wait for approval.
-   * Change with NEXT_PUBLIC_AGENT_URL in Cloudflare once agent.handsbeyond.com
-   * is set up.
+   * Can be overridden with NEXT_PUBLIC_AGENT_URL in Cloudflare (e.g. to try
+   * a preview).
    */
-  agentUrl: (process.env.NEXT_PUBLIC_AGENT_URL || "https://handsbeyond-agent.handsbeyond.workers.dev").replace(/\/$/, ""),
+  agentUrl: (process.env.NEXT_PUBLIC_AGENT_URL || "https://agent.handsbeyond.com").replace(/\/$/, ""),
 
   /** Currency shown on sample prices, e.g. "LKR 12,000". */
   currency: "LKR",
