@@ -1,5 +1,4 @@
 import { site } from "@/config/site";
-import { HeroCarousel } from "@/components/hb/HeroCarousel";
 import { ReportButton } from "@/components/hb/ReportButton";
 import { UrgentLink } from "@/components/hb/UrgentLink";
 import { ServiceExplorer } from "@/components/hb/ServiceExplorer";
@@ -31,7 +30,17 @@ export default function Home() {
     <div className="hb" id="home">
       {/* Hero */}
       <section className="hero">
-        <HeroCarousel />
+        <div className="hero-photo" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static site: plain responsive image */}
+          <img
+            src="/images/hero-cleaning.webp"
+            srcSet="/images/hero-cleaning-960.webp 960w, /images/hero-cleaning.webp 1536w, /images/hero-cleaning-full.webp 1672w"
+            sizes="(max-width: 960px) 100vw, 62vw"
+            alt=""
+            fetchPriority="high"
+            loading="eager"
+          />
+        </div>
         <div className="container hero-grid">
           <div>
             <div className="eyebrow">For Sri Lankans living abroad</div>
@@ -47,13 +56,22 @@ export default function Home() {
             </div>
             <div className="hero-badges">
               <span>
-                <strong>✓</strong> Screened local agents
+                <i aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" /><path d="M8.8 12.2l2.2 2.2 4.2-4.4" /></svg>
+                </i>
+                Screened local agents
               </span>
               <span>
-                <strong>✓</strong> 4-digit door ID code
+                <i aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" /><path d="M9.5 7.5h.01M12 7.5h.01M14.5 7.5h.01M9.5 11h.01M12 11h.01M14.5 11h.01M9.5 14.5h.01M12 14.5h.01M14.5 14.5h.01" /></svg>
+                </i>
+                4-digit door ID code
               </span>
               <span>
-                <strong>✓</strong> Agent paid only after you confirm
+                <i aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /><path d="M14.5 14.5l1.5 1.5 3-3" /></svg>
+                </i>
+                Agent paid only after you confirm
               </span>
             </div>
           </div>

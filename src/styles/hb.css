@@ -488,21 +488,10 @@ html { scroll-behavior: smooth; }
 .hb section { padding: 64px 0; }
 }
 .hb .hero { isolation: isolate; min-height: calc(100svh - 80px); display: flex; align-items: center; background: var(--green-dark); }
-.hb .hero-slides { position: absolute; inset: 0; z-index: -2; }
-.hb .hero-slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 30%; opacity: 0; transition: opacity 1.4s ease-in-out; }
-.hb .hero-slide.active { opacity: 1; }
-.hb .hero-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8,34,23,0.92) 0%, rgba(8,34,23,0.72) 32%, rgba(13,34,24,0.22) 58%, rgba(13,34,24,0) 75%), linear-gradient(180deg, rgba(5,18,12,0) 55%, rgba(5,18,12,0.55) 100%); }
 .hb .hero-visual { align-self: end; display: flex; justify-content: flex-end; }
 .hb .hero .floating-proof { position: static; }
-.hb .hero-dots { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 8px; }
-.hb .hero-dots button { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.7); background: transparent; padding: 0; cursor: pointer; }
-.hb .hero-dots button.active { background: #fff; }
 @media (max-width: 960px) {
-.hb .hero-shade { background: linear-gradient(180deg, rgba(8,34,23,0.55) 0%, rgba(8,34,23,0.75) 45%, rgba(8,34,23,0.93) 100%); }
 .hb .hero-visual { justify-content: flex-start; }
-}
-@media (prefers-reduced-motion: reduce) {
-.hb .hero-slide { transition: none; }
 }
 .hb .form-thanks { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--green-tint); color: var(--green); font-weight: 600; font-size: 0.9rem; }
 :root { --max: 1600px; --gutter: clamp(20px, 5.5vw, 104px); }
@@ -678,3 +667,29 @@ html, .hb { overflow-x: clip; }
 /* Request form: a little tighter, so the button fits on a laptop screen. */
 .hb #request-form .form-grid { gap: 12px 16px; }
 @media (max-width: 520px) { .hb .req-task-label { width: 100%; } }
+
+/* Home hero: text on the left, one photo on the right that fades softly into the green */
+.hb .hero-photo { position: absolute; top: 0; right: 0; bottom: 0; width: 62%; z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.55) 22%, #000 46%), linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.55) 22%, #000 46%), linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+  mask-composite: intersect; }
+.hb .hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 72% 30%; display: block; }
+@media (min-width: 961px) {
+.hb .hero-grid { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); }
+.hb .hero-badges { width: max-content; max-width: 62vw; }
+.hb .hero-badges span { max-width: 15em; }
+}
+.hb .hero-badges { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0; border-top: 0; font-size: 0.86rem; font-weight: 600; color: var(--white); line-height: 1.3; }
+.hb .hero-badges span { gap: 12px; padding: 2px clamp(14px, 1.6vw, 24px); border-left: 1px solid rgba(255, 255, 255, 0.18); }
+.hb .hero-badges span:first-child { padding-left: 0; border-left: 0; }
+.hb .hero-badges i { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(232, 201, 160, 0.14); color: var(--gold-light); }
+.hb .hero-badges svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 960px) {
+.hb .hero { display: block; padding-top: 0; }
+.hb .hero-photo { position: relative; width: 100%; height: clamp(220px, 52vw, 420px); margin-bottom: -48px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%); -webkit-mask-composite: source-over; mask-composite: add; }
+.hb .hero-grid { padding-top: 0; }
+.hb .hero-badges { grid-template-columns: 1fr; gap: 12px; }
+.hb .hero-badges span { padding: 0; border-left: 0; }
+}
