@@ -38,6 +38,10 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 - `agent/` – the separate agent web app (agent.handsbeyond.com): its own
   Next.js project, Cloudflare Worker and checks. See `agent/README.md`.
   Its database functions are in `supabase/agent_app.sql`.
+- `admin/` – the admin app (Jobs, Agents, Users, Tasks). Its Tasks tab edits
+  the task tables; its "Publish to website" button calls the Supabase function
+  `supabase/functions/publish-website/` (Deno; kept out of the website's lint
+  and type checks), which starts a Cloudflare rebuild of this website.
 
 ## Brand
 - Home page, header and footer use the design variables in `src/styles/hb.css`

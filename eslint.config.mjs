@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "admin/**",
     // The agent app has its own lint settings (see agent/).
     "agent/**",
+    // Supabase database functions run on Deno, not in the website.
+    "supabase/functions/**",
   ]),
 ]);
 
