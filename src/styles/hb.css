@@ -706,3 +706,6 @@ html, .hb { overflow-x: clip; }
 @media (min-width: 961px) {
 .hb .hero h1 { font-size: clamp(2.6rem, min(5vw, 9vh), 5.4rem); line-height: 1.05; max-width: 9.5em; }
 }
+
+/* Keep the "What do you need help with?" heading below the sticky header when jumped to */
+.hb #services { scroll-margin-top: 80px; }
