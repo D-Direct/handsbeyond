@@ -535,7 +535,7 @@ html, .hb { overflow-x: clip; }
 .hb #services .explorer-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(18px, 2vw, 28px); }
 .hb #services .task-pill { padding: 14px 16px; }
 .hb #services .task-preview { padding: clamp(18px, 2.6vh, 26px) clamp(20px, 2vw, 28px); top: 96px; }
-.hb #services #prev-title { font-size: clamp(1.35rem, 2.6vh, 1.7rem) !important; margin: 4px 0 8px; }
+.hb #services #prev-title { font-size: clamp(1.35rem, 2.6vh, 1.7rem) !important; margin: 4px 0 8px; letter-spacing: 0.03em; }
 .hb #services #prev-desc { margin-bottom: 0; font-size: 0.95rem; line-height: 1.5; }
 .hb .cat-tab.active:hover { color: var(--white); }
 .hb #services .preview-meta { margin: 12px 0 12px; gap: 8px; }
