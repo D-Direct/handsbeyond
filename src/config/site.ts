@@ -7,7 +7,7 @@ export const site = {
   name: "Hands Beyond",
   tagline: "at home",
   /** Full web address of the live site, used for Google (sitemap, links). */
-  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://handsbeyond.pages.dev").replace(/\/$/, ""),
+  url: (process.env.NEXT_PUBLIC_SITE_URL || "https://handsbeyond.com").replace(/\/$/, ""),
   description:
     "Trusted local help in Sri Lanka for the people and places you care about. Book vetted agents for welfare visits, house checks, errands, paperwork and more.",
   email: "hello@handsbeyond.lk",

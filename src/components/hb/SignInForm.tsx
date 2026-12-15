@@ -47,7 +47,7 @@ export function SignInForm() {
   const signingOut = useRef(false);
 
   // ?mode=signup opens "Create account" first; ?type=agent picks the agent account.
-  // ?signout=1 comes from "Sign out" in the agent app: sign out here too.
+  // ?signout=1 comes from "Sign out" in the agent or admin app: sign out here too.
   useEffect(() => {
     const t = window.setTimeout(() => {
       const q = new URLSearchParams(window.location.search);

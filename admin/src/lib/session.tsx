@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { websiteUrl } from "./website";
 import { supabase, isConfigured } from "./supabase";
 
 export type Profile = { id: string; role: "customer" | "agent" | "coordinator" | "admin"; display_name: string | null; email: string | null; is_active: boolean };
@@ -66,6 +67,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
+    // Signed out everywhere: go to the website's sign-in (signs out there too).
+    window.location.replace(`${websiteUrl}/sign-in/?signout=1`);
   }, []);
 
   const isAdmin = !!profile && profile.is_active && profile.role === "admin";
