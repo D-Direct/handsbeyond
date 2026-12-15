@@ -583,6 +583,18 @@ html, .hb { overflow-x: clip; }
 
 /* Map pin picker */
 .hb .map-picker, .map-picker { width: 100%; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; z-index: 0; cursor: crosshair; }
+.hb .map-wrap { position: relative; }
+.hb .map-search { position: relative; margin: 6px 0 8px; }
+.hb .map-search-row { display: flex; gap: 8px; }
+.hb .map-search-row input { flex: 1; min-width: 0; }
+.hb .map-search-list { position: absolute; z-index: 1000; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--white); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.hb .map-search-list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; color: inherit; font-size: 0.9rem; }
+.hb .map-search-list button:hover, .hb .map-search-list button.on { background: var(--green-tint); }
+.hb .map-search-list b { display: block; font-weight: 600; }
+.hb .map-search-list span { display: block; color: var(--muted); font-size: 0.8rem; }
+.hb .map-search-credit { text-align: right; color: var(--muted); font-size: 0.72rem; padding: 2px 8px 4px; }
+.hb .map-search-note { margin: 6px 0 0; }
+.gm-dot { display: block; width: 10px; height: 10px; border-radius: 50%; background: #D6A66B; border: 2px solid #fff; }
 .hb-pin span { display: block; width: 28px; height: 28px; background: var(--urgent, #9E3B2B); border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
 
 /* Family & Places */
@@ -597,6 +609,14 @@ html, .hb { overflow-x: clip; }
 .hb .fp-card-head small { color: var(--muted); font-weight: 400; font-size: 0.9rem; }
 .hb .fp-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 22px; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; color: inherit; }
 .hb .fp-row:last-child { border-bottom: 0; }
+.hb .fp-item { position: relative; border-bottom: 1px solid var(--line); }
+.hb .fp-item:last-child { border-bottom: 0; }
+.hb .fp-item .fp-row { border-bottom: 0; padding-right: 92px; }
+.hb .fp-edit { position: absolute; top: 14px; right: 18px; }
+.hb .fp-actions .fp-remove-confirm, .hb .fp-actions > .fp-remove { margin-right: auto; }
+.hb .fp-remove { background: none; border: 0; padding: 6px 4px; color: var(--urgent); font-weight: 700; font-size: 0.86rem; cursor: pointer; }
+.hb .fp-remove-no { background: none; border: 0; padding: 6px 4px; color: var(--muted); font-weight: 600; font-size: 0.86rem; cursor: pointer; }
+.hb .fp-remove-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.86rem; color: var(--ink); }
 .hb .fp-row:hover { background: #FAFAF6; }
 .hb .fp-row.sel { background: var(--green-tint); box-shadow: inset 3px 0 0 var(--green); }
 .hb .fp-row b { display: block; }
@@ -649,6 +669,8 @@ html, .hb { overflow-x: clip; }
 .hb .acct-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--green); flex: none; }
 .hb .acct-check a, .hb .acct-small a { color: var(--green); text-decoration: underline; }
 .hb .acct-small { color: var(--muted); font-size: 0.85rem; margin: 0; text-align: center; }
+.hb .acct-forgot { display: grid; gap: 14px; }
+.hb .acct-forgot p { margin: 0; }
 .hb .acct-link { border: 0; background: none; padding: 0; font: inherit; color: var(--green); font-weight: 700; text-decoration: underline; cursor: pointer; }
 .hb .acct-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 22px; align-items: start; margin-top: 18px; }
 .hb .acct-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }

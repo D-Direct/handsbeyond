@@ -132,6 +132,13 @@ export function SignInForm() {
   const signup = mode === "signup";
   const agent = signup && kind === "agent";
 
+  if (!signup && forgot)
+    return (
+      <div className="form-card acct-card">
+        <ForgotPassword onClose={() => setForgot(false)} />
+      </div>
+    );
+
   return (
     <div className="form-card acct-card">
       <div className="acct-tabs" role="tablist">
@@ -225,18 +232,68 @@ export function SignInForm() {
         )}
         {!signup && (
           <p className="field full acct-small">
-            {forgot ? (
-              <>
-                Forgot your password? Email us at <a href={`mailto:${site.email}`}>{site.email}</a> from the address you signed up with and we&apos;ll help you reset it.
-              </>
-            ) : (
-              <button type="button" className="acct-link" onClick={() => setForgot(true)}>
-                Forgot your password?
-              </button>
-            )}
+            <button type="button" className="acct-link" onClick={() => setForgot(true)}>
+              Forgot your password?
+            </button>
           </p>
         )}
       </form>
     </div>
+  );
+}
+
+/** "Forgot your password?": emails a link to /reset-password/. */
+function ForgotPassword({ onClose }: { onClose: () => void }) {
+  const [state, setState] = useState<"idle" | "busy" | "sent" | "failed">("idle");
+  const [err, setErr] = useState("");
+
+  async function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const email = String(new FormData(e.currentTarget).get("reset-email") || "").trim();
+    setErr("");
+    setState("busy");
+    const { error } = await db().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password/` });
+    if (!error) return setState("sent");
+    if (/rate limit|too many/i.test(error.message)) {
+      setErr(authMessage(error));
+      return setState("idle");
+    }
+    setState("failed");
+  }
+
+  return (
+    <form className="acct-forgot" onSubmit={send}>
+      <h2 className="acct-h">Reset your password</h2>
+      {state === "sent" ? (
+        <p>
+          If there&apos;s an account with that email, we&apos;ve sent a link to choose a new password. It can take a few minutes; check your spam folder too.
+        </p>
+      ) : state === "failed" ? (
+        <p className="fp-err" role="alert">
+          Sorry, we couldn&apos;t send the email just now. Email us at <a href={`mailto:${site.email}`}>{site.email}</a> from the address you signed up with and we&apos;ll help you reset it.
+        </p>
+      ) : (
+        <>
+          <p className="acct-small">Enter the email you signed up with and we&apos;ll send you a link to choose a new password.</p>
+          <div className="field">
+            <label htmlFor="reset-email">Email address</label>
+            <input id="reset-email" name="reset-email" type="email" autoComplete="email" required placeholder="you@example.com" />
+          </div>
+          {err && (
+            <p className="fp-err" role="alert">
+              {err}
+            </p>
+          )}
+          <button className="btn btn-primary" type="submit" disabled={state === "busy"}>
+            {state === "busy" ? "Sending…" : "Email me a reset link"}
+          </button>
+        </>
+      )}
+      <p className="acct-small">
+        <button type="button" className="acct-link" onClick={onClose}>
+          Back to sign in
+        </button>
+      </p>
+    </form>
   );
 }

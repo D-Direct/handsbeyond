@@ -47,6 +47,18 @@ export const site = {
   googleSignIn: process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN !== "false",
 
   /**
+   * Google Maps for the "Add place" map and its "Find on map" search.
+   * Empty = OpenStreetMap (free, weaker search in Sri Lanka). This is a
+   * browser key that every visitor's browser receives, like the Supabase key
+   * above, so in Google Cloud it must be restricted to handsbeyond.com
+   * websites and to the Maps JavaScript API and Places API (New) only.
+   * Set here, or with NEXT_PUBLIC_GOOGLE_MAPS_KEY in Cloudflare.
+   */
+  googleMapsKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY || "",
+  /** Google "Map ID" (Google Cloud > Map management). DEMO_MAP_ID works for testing. */
+  googleMapId: process.env.NEXT_PUBLIC_GOOGLE_MAP_ID || "DEMO_MAP_ID",
+
+  /**
    * The team's admin site. When an admin signs in on this website they are
    * sent there, already signed in. Can be overridden with NEXT_PUBLIC_ADMIN_URL
    * in Cloudflare (e.g. to try a preview).

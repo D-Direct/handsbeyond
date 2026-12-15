@@ -1,18 +1,37 @@
 "use client";
 
 import { useState } from "react";
+import { RemoveButton } from "./RemoveButton";
 import { MapPicker, type LatLng } from "./MapPicker";
 import { nearestAgentArea, placeTypeLabel, type Place, type PlaceType } from "@/data/familyPlaces";
 
 type NewPlace = Omit<Place, "id">;
 
-/** Fields for adding a place, with a map pin. Not a <form>, so it can sit inside another form. */
-export function PlaceFields({ others, onSave, onCancel, saveLabel = "Save place" }: { others: Place[]; onSave: (p: NewPlace) => void | Promise<void>; onCancel?: () => void; saveLabel?: string }) {
-  const [label, setLabel] = useState("");
-  const [type, setType] = useState<PlaceType>("home");
-  const [addr, setAddr] = useState("");
-  const [landmarks, setLandmarks] = useState("");
-  const [pin, setPin] = useState<LatLng | null>(null);
+/**
+ * Fields for adding a place with a map pin, or editing one (`initial`).
+ * Not a <form>, so it can sit inside another form.
+ */
+export function PlaceFields({
+  others,
+  initial,
+  onSave,
+  onCancel,
+  onRemove,
+  saveLabel = "Save place",
+}: {
+  others: Place[];
+  initial?: NewPlace;
+  onSave: (p: NewPlace) => void | Promise<void>;
+  onCancel?: () => void;
+  /** Shown when editing: hides the place from the lists. */
+  onRemove?: () => void | Promise<void>;
+  saveLabel?: string;
+}) {
+  const [label, setLabel] = useState(initial?.label ?? "");
+  const [type, setType] = useState<PlaceType>(initial?.place_type ?? "home");
+  const [addr, setAddr] = useState(initial?.address_line ?? "");
+  const [landmarks, setLandmarks] = useState(initial?.landmarks ?? "");
+  const [pin, setPin] = useState<LatLng | null>(initial ? { lat: initial.lat, lng: initial.lng } : null);
   const [err, setErr] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -49,9 +68,14 @@ export function PlaceFields({ others, onSave, onCancel, saveLabel = "Save place"
         </div>
         <div className="field full">
           <span className="fp-label">
-            Map pin <span className="fp-hint-inline">(tap the map where the agent should go, drag to adjust)</span>
+            Map pin <span className="fp-hint-inline">(search, or tap the map where the agent should go; drag the pin to adjust)</span>
           </span>
-          <MapPicker value={pin} onChange={setPin} others={others.map((o) => ({ lat: o.lat, lng: o.lng }))} />
+          <MapPicker
+            value={pin}
+            onChange={setPin}
+            onFound={(a) => setAddr((cur) => (cur.trim() ? cur : a))}
+            others={others.map((o) => ({ lat: o.lat, lng: o.lng }))}
+          />
           <div className="fp-mapinfo">
             <span>{pin ? `Pin: ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}` : "No pin yet"}</span>
             {pin && <span>{nearestAgentArea(pin)} (straight line)</span>}
@@ -64,6 +88,7 @@ export function PlaceFields({ others, onSave, onCancel, saveLabel = "Save place"
       </div>
       {err && <p className="fp-err">Please add a label, an address and a map pin.</p>}
       <div className="fp-actions">
+        {onRemove && <RemoveButton what="place" onRemove={onRemove} />}
         {onCancel && (
           <button type="button" className="btn btn-outline btn-sm" onClick={onCancel}>
             Cancel
