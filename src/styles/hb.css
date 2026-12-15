@@ -255,6 +255,8 @@ html { scroll-behavior: smooth; }
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--green); }
+.hb .soon-tag { margin-left: 10px; padding: 3px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--ink); letter-spacing: 0.04em; }
+.hb .soon-note { margin: 0 0 10px; font-size: 0.84rem; font-weight: 600; color: var(--green-mid); }
 .hb .preview-list { list-style: none; padding: 0; margin: 16px 0 22px; border-top: 1px solid var(--line); }
 .hb .preview-list li {
   padding: 10px 0 10px 26px;

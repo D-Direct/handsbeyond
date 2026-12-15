@@ -7,6 +7,7 @@ import { site } from "@/config/site";
 import { Container } from "@/components/PageIntro";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { BookButton, ComingSoonNote } from "@/components/BookButton";
+import { SoonBadge, SoonNote } from "@/components/ComingSoon";
 import { JsonLd } from "@/components/JsonLd";
 
 export const dynamicParams = false;
@@ -51,6 +52,7 @@ export default async function TaskPage({ params }: Params) {
       />
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_340px]">
         <article>
+          {t.comingSoon && <SoonBadge className="mb-3" />}
           <h1 className="text-3xl font-bold leading-tight sm:text-4xl">{t.name} in Sri Lanka</h1>
           <p className="mt-3 max-w-2xl text-lg leading-7 text-muted">{t.intro}</p>
 
@@ -85,6 +87,7 @@ export default async function TaskPage({ params }: Params) {
             Sample price only{t.priceType !== "quote" ? `; a ${site.serviceFeePercent}% service fee is added and shown in your total` : ""}. Final prices are confirmed when booking opens.
           </p>
           <p className="mt-4 text-sm leading-6 text-muted">{priceTypeExplainer[t.priceType]}</p>
+          {t.comingSoon && <SoonNote className="mt-5" />}
           <div className="mt-5">
             <BookButton task={t.slug} className="w-full" />
           </div>

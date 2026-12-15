@@ -31,6 +31,8 @@ export type HomeTask = {
   desc: string;
   /** "What you get" ticks in the preview. */
   checks: string[];
+  /** Task isn't running yet: show "Coming soon" and the "drop a message" note. */
+  comingSoon?: boolean;
 };
 
 export type HomeCategory = {
@@ -58,6 +60,7 @@ export const homeCategories: HomeCategory[] = allGroups
         price: HOME_PRICE,
         desc: t.intro,
         checks: t.includes,
+        comingSoon: !!t.comingSoon,
       })),
   }))
   .filter((c) => c.tasks.length > 0);

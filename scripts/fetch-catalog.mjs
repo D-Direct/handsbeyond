@@ -72,6 +72,7 @@ export function build({ groups, tasks, highlights, methods, districts, towns }) 
           needsPlace: t.needs_place,
           ...(t.duration_text ? { duration: t.duration_text } : {}),
           ...(t.show_on_home ? { onHome: true } : {}),
+          ...(t.status === "coming_soon" ? { comingSoon: true } : {}),
         };
       }),
   }));

@@ -44,6 +44,8 @@ export type Task = {
   duration?: string;
   /** Shown in the home page "What do you need help with?" section. */
   onHome?: boolean;
+  /** Not running yet: shown as "Coming soon", requests are still taken. */
+  comingSoon?: boolean;
 };
 
 export type Group = {

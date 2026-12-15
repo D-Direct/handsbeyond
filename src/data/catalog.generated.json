@@ -23,7 +23,8 @@
           "needsPerson": true,
           "needsPlace": true,
           "duration": "~60–90 mins",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 2,
@@ -42,7 +43,8 @@
           "needsPerson": true,
           "needsPlace": true,
           "duration": "3–4 hours",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 3,
@@ -59,7 +61,8 @@
           "priceType": "hourly",
           "price": 1900,
           "needsPerson": true,
-          "needsPlace": true
+          "needsPlace": true,
+          "comingSoon": true
         },
         {
           "id": 4,
@@ -78,7 +81,8 @@
           "needsPerson": true,
           "needsPlace": true,
           "duration": "~60 mins",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 5,
@@ -98,7 +102,8 @@
           "needsPerson": false,
           "needsPlace": false,
           "duration": "Half-day",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 6,
@@ -115,7 +120,8 @@
           "priceType": "fixed",
           "price": 7000,
           "needsPerson": false,
-          "needsPlace": true
+          "needsPlace": true,
+          "comingSoon": true
         },
         {
           "id": 7,
@@ -132,7 +138,8 @@
           "priceType": "plan",
           "price": 22000,
           "needsPerson": true,
-          "needsPlace": true
+          "needsPlace": true,
+          "comingSoon": true
         }
       ]
     },
@@ -158,7 +165,8 @@
           "needsPerson": false,
           "needsPlace": true,
           "duration": "~60–90 mins",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 9,
@@ -177,7 +185,8 @@
           "needsPerson": false,
           "needsPlace": true,
           "duration": "3–4 hours",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 10,
@@ -194,7 +203,8 @@
           "priceType": "contract",
           "price": 5500,
           "needsPerson": false,
-          "needsPlace": true
+          "needsPlace": true,
+          "comingSoon": true
         },
         {
           "id": 11,
@@ -211,7 +221,8 @@
           "priceType": "hourly",
           "price": 2300,
           "needsPerson": false,
-          "needsPlace": true
+          "needsPlace": true,
+          "comingSoon": true
         },
         {
           "id": 12,
@@ -227,7 +238,8 @@
           ],
           "priceType": "quote",
           "needsPerson": false,
-          "needsPlace": true
+          "needsPlace": true,
+          "comingSoon": true
         },
         {
           "id": 13,
@@ -245,7 +257,8 @@
           "needsPerson": false,
           "needsPlace": true,
           "duration": "2–3 hours",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         }
       ]
     },
@@ -271,7 +284,8 @@
           "needsPerson": false,
           "needsPlace": true,
           "duration": "~90 mins",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 15,
@@ -290,7 +304,8 @@
           "needsPerson": false,
           "needsPlace": true,
           "duration": "~90 mins",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 16,
@@ -308,7 +323,8 @@
           "needsPerson": false,
           "needsPlace": true,
           "duration": "2–3 hours",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 17,
@@ -324,7 +340,8 @@
           ],
           "priceType": "quote",
           "needsPerson": false,
-          "needsPlace": true
+          "needsPlace": true,
+          "comingSoon": true
         },
         {
           "id": 18,
@@ -343,7 +360,8 @@
           "needsPerson": false,
           "needsPlace": true,
           "duration": "~45 mins",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         }
       ]
     },
@@ -369,7 +387,8 @@
           "needsPerson": false,
           "needsPlace": false,
           "duration": "~90 mins",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 20,
@@ -386,7 +405,8 @@
           "priceType": "errand",
           "price": 11500,
           "needsPerson": false,
-          "needsPlace": false
+          "needsPlace": false,
+          "comingSoon": true
         },
         {
           "id": 21,
@@ -403,7 +423,8 @@
           "priceType": "errand",
           "price": 10500,
           "needsPerson": false,
-          "needsPlace": false
+          "needsPlace": false,
+          "comingSoon": true
         },
         {
           "id": 22,
@@ -423,7 +444,8 @@
           "needsPerson": false,
           "needsPlace": false,
           "duration": "2–3 hours",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         }
       ]
     },
@@ -447,7 +469,8 @@
           "priceType": "fixed",
           "price": 9000,
           "needsPerson": false,
-          "needsPlace": false
+          "needsPlace": false,
+          "comingSoon": true
         },
         {
           "id": 24,
@@ -467,7 +490,8 @@
           "needsPerson": false,
           "needsPlace": false,
           "duration": "Half-day",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 25,
@@ -485,7 +509,8 @@
           "needsPerson": false,
           "needsPlace": false,
           "duration": "2–3 hours",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 26,
@@ -502,7 +527,8 @@
           "priceType": "fixed",
           "price": 7500,
           "needsPerson": false,
-          "needsPlace": false
+          "needsPlace": false,
+          "comingSoon": true
         }
       ]
     },
@@ -528,7 +554,8 @@
           "needsPerson": false,
           "needsPlace": false,
           "duration": "Transfer",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 28,
@@ -547,7 +574,8 @@
           "needsPerson": false,
           "needsPlace": false,
           "duration": "Full day",
-          "onHome": true
+          "onHome": true,
+          "comingSoon": true
         },
         {
           "id": 29,
@@ -564,7 +592,8 @@
           "priceType": "hourly",
           "price": 3800,
           "needsPerson": false,
-          "needsPlace": false
+          "needsPlace": false,
+          "comingSoon": true
         }
       ]
     },
@@ -588,7 +617,8 @@
           ],
           "priceType": "quote",
           "needsPerson": false,
-          "needsPlace": false
+          "needsPlace": false,
+          "comingSoon": true
         }
       ]
     },
@@ -614,7 +644,8 @@
           "price": 15000,
           "priceNote": "+ urgency fee",
           "needsPerson": true,
-          "needsPlace": true
+          "needsPlace": true,
+          "comingSoon": true
         },
         {
           "id": 32,
@@ -631,7 +662,8 @@
           "priceType": "hourly",
           "price": 3000,
           "needsPerson": true,
-          "needsPlace": false
+          "needsPlace": false,
+          "comingSoon": true
         },
         {
           "id": 33,
@@ -647,7 +679,8 @@
           ],
           "priceType": "quote",
           "needsPerson": false,
-          "needsPlace": false
+          "needsPlace": false,
+          "comingSoon": true
         }
       ]
     }

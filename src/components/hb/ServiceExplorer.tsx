@@ -53,7 +53,10 @@ export function ServiceExplorer() {
 
         {task && (
           <aside className="task-preview" aria-live="polite">
-            <div className="eyebrow">{cat.label}</div>
+            <div className="eyebrow">
+              {cat.label}
+              {task.comingSoon && <span className="soon-tag">Coming soon</span>}
+            </div>
             <h3 id="prev-title" style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", marginTop: 6 }}>
               {task.title}
             </h3>
@@ -70,6 +73,9 @@ export function ServiceExplorer() {
                 <li key={c}>{c}</li>
               ))}
             </ul>
+            {task.comingSoon && (
+              <p className="soon-note">This task is coming soon. Drop us a message and we&apos;ll get back to you.</p>
+            )}
             <a
               className="btn btn-primary"
               style={{ width: "100%" }}
