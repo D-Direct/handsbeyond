@@ -32,6 +32,9 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
   tasks ticked "Show on home page" in admin (`tasks.show_on_home`, first 4 per
   group; see `supabase/home_tasks.sql`). Home prices stay at $0.
 - `src/data/homeFaqs.ts` – home page questions.
+- `supabase/schema.sql` + `supabase/seed.sql` – the main database (tables,
+  access rules, starting data) for the apps, from the database plan doc.
+  Run once in the Supabase SQL Editor. The website does not use them yet.
 - `src/app/page.tsx` + `src/components/hb/` – home page, site header and footer,
   built from the approved design preview. Their styles are in
   `src/styles/hb.css` (every rule is scoped to `.hb`).
