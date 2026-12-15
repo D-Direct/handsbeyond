@@ -62,7 +62,7 @@ export function PriceCards() {
             <h3>{p.title}</h3>
             <div className="price-amount">{p.prices[cur]}</div>
             <p>{p.text}</p>
-            <a className={`btn ${p.featured ? "btn-primary" : "btn-outline"} btn-sm`} href="#request">
+            <a className={`btn ${p.featured ? "btn-primary" : "btn-outline"} btn-sm`} href="#services">
               {p.cta}
             </a>
           </div>

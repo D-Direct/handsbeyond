@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Group } from "@/data/services";
 import { priceTypeLabel } from "@/data/services";
 import { priceLabel } from "@/data/price";
+import { SoonBadge } from "./ComingSoon";
 
 export function TaskList({ group }: { group: Group }) {
   return (
@@ -13,7 +14,7 @@ export function TaskList({ group }: { group: Group }) {
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4 transition hover:border-leaf"
           >
             <span>
-              <span className="block font-semibold">{t.name}</span>
+              <span className="block font-semibold">{t.name}{t.comingSoon && <SoonBadge className="ml-2 align-middle" />}</span>
               <span className="text-sm text-muted">{t.summary}</span>
             </span>
             <span className="text-right">

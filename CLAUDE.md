@@ -28,8 +28,9 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
   itself comes from the database (see above). Pages are generated from it.
 - `src/data/faqs.ts` – FAQs (also sent to Google as FAQ structured data).
 - `src/components/BookButton.tsx` – the ONLY place that shows or hides booking.
-- `src/data/homeServices.ts` – home page task section (categories, tasks, preview
-  details). Kept as one list so it can later come from the database.
+- `src/data/homeServices.ts` – home page task section, built from the catalog:
+  tasks ticked "Show on home page" in admin (`tasks.show_on_home`, first 4 per
+  group; see `supabase/home_tasks.sql`). Home prices stay at $0.
 - `src/data/homeFaqs.ts` – home page questions.
 - `src/app/page.tsx` + `src/components/hb/` – home page, site header and footer,
   built from the approved design preview. Their styles are in
@@ -38,6 +39,10 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 - `agent/` – the separate agent web app (agent.handsbeyond.com): its own
   Next.js project, Cloudflare Worker and checks. See `agent/README.md`.
   Its database functions are in `supabase/agent_app.sql`.
+- `admin/` – the admin app (Jobs, Agents, Users, Tasks). Its Tasks tab edits
+  the task tables; its "Publish to website" button calls the Supabase function
+  `supabase/functions/publish-website/` (Deno; kept out of the website's lint
+  and type checks), which starts a Cloudflare rebuild of this website.
 
 ## Brand
 - Home page, header and footer use the design variables in `src/styles/hb.css`
