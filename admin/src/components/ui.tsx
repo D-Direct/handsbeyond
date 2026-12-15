@@ -6,8 +6,8 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/lib/session";
 import { isConfigured } from "@/lib/supabase";
 
-const btnBase = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50";
-const btnKinds = {
+export const btnBase = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50";
+export const btnKinds = {
   primary: "bg-pine text-white hover:bg-forest",
   secondary: "border-[1.5px] border-pine bg-white text-pine hover:bg-mint",
   danger: "border-[1.5px] border-[#e2b8af] bg-white text-ember hover:bg-blush",

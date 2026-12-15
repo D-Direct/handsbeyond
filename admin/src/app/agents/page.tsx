@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AdminShell, Button, Card, Loading, Notice, Tag } from "@/components/ui";
+import { AdminShell, Button, Card, Loading, Notice, Tag, btnBase, btnKinds } from "@/components/ui";
 import { loadAgents, setAgentStatus, setAgentTask } from "@/lib/data";
 import { dateTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -114,6 +114,7 @@ function Agents() {
               )}
 
               <div className="flex flex-wrap gap-2">
+                <Link href={`/users/agent/?id=${a.profile_id}`} className={`${btnBase} ${btnKinds.secondary}`}>Edit</Link>
                 {a.status !== "approved" && a.status !== "removed" && (
                   <Button busy={busy === a.id + "approved"} onClick={() => run(a.id + "approved", () => setAgentStatus(a.id, "approved", me))}>Approve agent</Button>
                 )}
