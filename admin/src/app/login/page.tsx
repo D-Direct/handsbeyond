@@ -31,7 +31,8 @@ export default function Login() {
   return (
     <main className="mx-auto flex max-w-sm flex-col gap-5 p-6 pt-20">
       <div>
-        <div className="text-[14px] font-bold tracking-[3px] text-pine">HANDSBEYOND</div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- static site: SVG logo */}
+        <img src="/brand/hands-beyond-logo.svg" alt="Hands Beyond – trusted local help" width={1200} height={270} className="-ml-3 h-14 w-auto" />
         <h1 className="font-serif text-4xl text-forest">Admin</h1>
         <p className="mt-1 text-sm text-muted">For the Hands Beyond team only.</p>
       </div>

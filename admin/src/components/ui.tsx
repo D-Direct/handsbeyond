@@ -86,7 +86,11 @@ function TopBar() {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-forest text-white">
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-6 px-5">
-        <div className="text-[14px] font-bold tracking-[3px]">HANDSBEYOND <span className="font-medium tracking-normal text-gold">Admin</span></div>
+        <div className="flex shrink-0 items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static site: SVG logo */}
+          <img src="/brand/hands-beyond-logo-white.svg" alt="Hands Beyond – trusted local help" width={1200} height={270} className="-ml-2 h-10 w-auto" />
+          <span className="text-sm font-medium text-gold">Admin</span>
+        </div>
         <nav aria-label="Main" className="flex gap-1">
           {items.map((i) => {
             const on = path?.startsWith(i.href.slice(0, -1));
