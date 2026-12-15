@@ -57,6 +57,33 @@ security rules, so the public key in `src/config/site.ts` is safe to publish.
 4. A first-time Google user chooses "need help" or "work as an agent" on
    /account/. Choosing agent calls `become_agent()` (`supabase/google_agent_signup.sql`).
 
+### Password reset
+"Forgot your password?" on `/sign-in/` emails a link to `/reset-password/`,
+where the visitor chooses a new password.
+- **Emails need a custom SMTP sender** (Supabase > Authentication > Emails >
+  SMTP Settings, e.g. Resend or Brevo). Supabase's built-in sender only
+  delivers to the project's team members. Until it is set up, the page tells
+  visitors to email the team instead.
+- **Links that work on any device:** in Supabase > Authentication > Emails >
+  Templates > "Reset password", set the link to
+  `{{ .SiteURL }}/reset-password/?token_hash={{ .TokenHash }}&type=recovery`.
+  With Supabase's default link, the email must be opened in the same browser
+  where the reset was asked for.
+
+### Maps (Family & Places, request form)
+The "Add place" map has a "Find on map" search. With no Google key it uses
+OpenStreetMap (free; search when you press Find). To use Google Maps:
+1. Google Cloud (project "Hands Beyond"): add a billing account, then enable
+   **Maps JavaScript API** and **Places API (New)**.
+2. Credentials > Create API key. Restrict it to websites
+   `https://handsbeyond.com/*`, `https://www.handsbeyond.com/*` and
+   `https://*.handsbeyond.workers.dev/*`, and to those two APIs only. Set a
+   daily quota cap.
+3. Map management > create a Map ID (JavaScript, vector).
+4. Put the key and Map ID in `src/config/site.ts` (`googleMapsKey`,
+   `googleMapId`) or in Cloudflare as `NEXT_PUBLIC_GOOGLE_MAPS_KEY` and
+   `NEXT_PUBLIC_GOOGLE_MAP_ID`, then redeploy.
+
 ## Deploy to Cloudflare (Workers)
 The repository includes `wrangler.jsonc`, which tells Cloudflare to serve the
 built `out` folder as a static website.

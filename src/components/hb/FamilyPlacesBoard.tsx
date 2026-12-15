@@ -24,10 +24,12 @@ const consentTag: Record<ReceivingParty["consent_status"], [string, string]> = {
 
 /** Family & Places: the signed-in customer's saved people receiving help and places. */
 export function FamilyPlacesBoard() {
-  const { loaded, signedIn, parties, places, error, addParty, addPlace } = useFamilyPlaces();
+  const { loaded, signedIn, parties, places, error, addParty, addPlace, updateParty, updatePlace, removeParty, removePlace } = useFamilyPlaces();
   const [selP, setSelP] = useState<string | null>(null);
   const [selL, setSelL] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"person" | "place" | null>(null);
+  /** Set when the dialog edits an existing person or place. */
+  const [editId, setEditId] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
   const [saveErr, setSaveErr] = useState("");
 
@@ -46,6 +48,19 @@ export function FamilyPlacesBoard() {
       </div>
     );
 
+  const open = (kind: "person" | "place", id: string | null = null) => {
+    setSaveErr("");
+    setEditId(id);
+    setDialog(kind);
+  };
+  const close = () => {
+    setDialog(null);
+    setEditId(null);
+  };
+  const editingParty = dialog === "person" && editId ? parties.find((p) => p.id === editId) : undefined;
+  const editingPlace = dialog === "place" && editId ? places.find((l) => l.id === editId) : undefined;
+  const title = `${editId ? "Edit" : "Add"} ${dialog === "place" ? "place" : "person"}`;
+
   const pickPerson = (p: ReceivingParty) => {
     setSelP(p.id);
     if (p.place_ids.length && !p.place_ids.includes(selL ?? "")) setSelL(p.place_ids[0]);
@@ -60,7 +75,7 @@ export function FamilyPlacesBoard() {
             <h2 id="fp-people">
               Receiving parties <small>({parties.length})</small>
             </h2>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setDialog("person")}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => open("person")}>
               + Add person
             </button>
           </div>
@@ -72,7 +87,8 @@ export function FamilyPlacesBoard() {
               .filter(Boolean)
               .join(", ");
             return (
-              <button key={p.id} type="button" className={`fp-row${p.id === person?.id ? " sel" : ""}`} aria-pressed={p.id === person?.id} onClick={() => pickPerson(p)}>
+              <div key={p.id} className="fp-item">
+              <button type="button" className={`fp-row${p.id === person?.id ? " sel" : ""}`} aria-pressed={p.id === person?.id} onClick={() => pickPerson(p)}>
                 <span className="fp-av">{initials(p.full_name)}</span>
                 <span>
                   <b>{p.full_name}</b>
@@ -83,6 +99,10 @@ export function FamilyPlacesBoard() {
                   {usual && <span className="fp-sub"> · {usual}</span>}
                 </span>
               </button>
+              <button type="button" className="btn btn-outline btn-sm fp-edit" aria-label={`Edit ${p.full_name}`} onClick={() => open("person", p.id)}>
+                Edit
+              </button>
+              </div>
             );
           })}
         </section>
@@ -92,13 +112,14 @@ export function FamilyPlacesBoard() {
             <h2 id="fp-places">
               Places <small>({places.length})</small>
             </h2>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setDialog("place")}>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => open("place")}>
               + Add place
             </button>
           </div>
           {places.length === 0 && <p className="muted">No places saved yet. Add a home or property with a map pin.</p>}
           {places.map((l) => (
-            <button key={l.id} type="button" className={`fp-row${l.id === place?.id ? " sel" : ""}`} aria-pressed={l.id === place?.id} onClick={() => setSelL(l.id)}>
+            <div key={l.id} className="fp-item">
+            <button type="button" className={`fp-row${l.id === place?.id ? " sel" : ""}`} aria-pressed={l.id === place?.id} onClick={() => setSelL(l.id)}>
               <span className="fp-pin" aria-hidden="true">
                 📍
               </span>
@@ -109,6 +130,10 @@ export function FamilyPlacesBoard() {
                 <span className="fp-sub"> · {nearestAgentArea(l)}</span>
               </span>
             </button>
+            <button type="button" className="btn btn-outline btn-sm fp-edit" aria-label={`Edit ${l.label}`} onClick={() => open("place", l.id)}>
+              Edit
+            </button>
+            </div>
           ))}
         </section>
       </div>
@@ -133,25 +158,87 @@ export function FamilyPlacesBoard() {
         {msg}
       </p>
 
-      <div className={`modal-backdrop${dialog ? " open" : ""}`} onClick={(e) => e.target === e.currentTarget && setDialog(null)} role="dialog" aria-modal="true" aria-label={dialog === "place" ? "Add place" : "Add person"}>
+      <div className={`modal-backdrop${dialog ? " open" : ""}`} onClick={(e) => e.target === e.currentTarget && close()} role="dialog" aria-modal="true" aria-label={title}>
         {dialog && (
           <div className="modal-box fp-dialog">
             <div className="modal-head">
-              <h3 style={{ margin: 0, fontFamily: "var(--serif)", fontWeight: 400, fontSize: "1.6rem" }}>{dialog === "place" ? "Add place" : "Add person"}</h3>
-              <button className="close-modal" type="button" aria-label="Close" onClick={() => setDialog(null)}>
+              <h3 style={{ margin: 0, fontFamily: "var(--serif)", fontWeight: 400, fontSize: "1.6rem" }}>{title}</h3>
+              <button className="close-modal" type="button" aria-label="Close" onClick={close}>
                 ✕
               </button>
             </div>
-            {dialog === "person" ? (
+            {editingParty ? (
+              <PersonFields
+                key={editingParty.id}
+                places={places}
+                initial={editingParty}
+                saveLabel="Save changes"
+                onCancel={close}
+                onSave={async (p) => {
+                  setSaveErr("");
+                  try {
+                    const saved = await updateParty({ ...p, id: editingParty.id });
+                    close();
+                    setMsg(
+                      saved.consent_status === "not_asked" && editingParty.consent_status !== "not_asked"
+                        ? `${saved.full_name} updated. Their number changed, so our team will send a new welcome message before the next visit.`
+                        : `${saved.full_name} updated.`,
+                    );
+                  } catch {
+                    setSaveErr("Sorry, that didn't save. Please try again.");
+                  }
+                }}
+                onRemove={async () => {
+                  setSaveErr("");
+                  try {
+                    await removeParty(editingParty.id);
+                    if (selP === editingParty.id) setSelP(null);
+                    close();
+                    setMsg(`${editingParty.full_name} removed.`);
+                  } catch {
+                    setSaveErr("Sorry, we couldn't remove them. Please try again.");
+                  }
+                }}
+              />
+            ) : editingPlace ? (
+              <PlaceFields
+                key={editingPlace.id}
+                others={places.filter((l) => l.id !== editingPlace.id)}
+                initial={editingPlace}
+                saveLabel="Save changes"
+                onCancel={close}
+                onSave={async (p) => {
+                  setSaveErr("");
+                  try {
+                    await updatePlace({ ...p, id: editingPlace.id });
+                    close();
+                    setMsg(`${p.label} updated.`);
+                  } catch {
+                    setSaveErr("Sorry, that didn't save. Please try again.");
+                  }
+                }}
+                onRemove={async () => {
+                  setSaveErr("");
+                  try {
+                    await removePlace(editingPlace.id);
+                    if (selL === editingPlace.id) setSelL(null);
+                    close();
+                    setMsg(`${editingPlace.label} removed.`);
+                  } catch {
+                    setSaveErr("Sorry, we couldn't remove it. Please try again.");
+                  }
+                }}
+              />
+            ) : dialog === "person" ? (
               <PersonFields
                 places={places}
-                onCancel={() => setDialog(null)}
+                onCancel={close}
                 onSave={async (p) => {
                   setSaveErr("");
                   try {
                     const np = await addParty(p);
                     setSelP(np.id);
-                    setDialog(null);
+                    close();
                     setMsg(`${np.full_name} saved. Before the first visit, our team will send them a welcome message asking for their consent.`);
                   } catch {
                     setSaveErr("Sorry, that didn't save. Please try again.");
@@ -161,13 +248,13 @@ export function FamilyPlacesBoard() {
             ) : (
               <PlaceFields
                 others={places}
-                onCancel={() => setDialog(null)}
+                onCancel={close}
                 onSave={async (p) => {
                   setSaveErr("");
                   try {
                     const nl = await addPlace(p);
                     setSelL(nl.id);
-                    setDialog(null);
+                    close();
                     setMsg(`${nl.label} saved with its map pin.`);
                   } catch {
                     setSaveErr("Sorry, that didn't save. Please try again.");

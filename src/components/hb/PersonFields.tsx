@@ -1,17 +1,36 @@
 "use client";
 
 import { useState } from "react";
+import { RemoveButton } from "./RemoveButton";
 import { relationships, languageLabel, type Language, type ReceivingParty, type Place } from "@/data/familyPlaces";
 
 type NewParty = Omit<ReceivingParty, "id">;
 
-/** Fields for adding a person receiving help. Not a <form>, so it can sit inside another form. */
-export function PersonFields({ places, onSave, onCancel, saveLabel = "Save person" }: { places: Place[]; onSave: (p: NewParty) => void | Promise<void>; onCancel?: () => void; saveLabel?: string }) {
-  const [name, setName] = useState("");
-  const [rel, setRel] = useState(relationships[0]);
-  const [phone, setPhone] = useState("");
-  const [lang, setLang] = useState<Language>("si");
-  const [linked, setLinked] = useState<string[]>([]);
+/**
+ * Fields for adding a person receiving help, or editing one (`initial`).
+ * Not a <form>, so it can sit inside another form.
+ */
+export function PersonFields({
+  places,
+  initial,
+  onSave,
+  onCancel,
+  onRemove,
+  saveLabel = "Save person",
+}: {
+  places: Place[];
+  initial?: NewParty;
+  onSave: (p: NewParty) => void | Promise<void>;
+  onCancel?: () => void;
+  /** Shown when editing: hides the person from the lists. */
+  onRemove?: () => void | Promise<void>;
+  saveLabel?: string;
+}) {
+  const [name, setName] = useState(initial?.full_name ?? "");
+  const [rel, setRel] = useState(initial?.relationship || relationships[0]);
+  const [phone, setPhone] = useState(initial?.phone ?? "");
+  const [lang, setLang] = useState<Language>(initial?.preferred_language ?? "si");
+  const [linked, setLinked] = useState<string[]>(initial?.place_ids ?? []);
   const [err, setErr] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -19,7 +38,7 @@ export function PersonFields({ places, onSave, onCancel, saveLabel = "Save perso
     if (!name.trim() || !phone.trim()) return setErr(true);
     setBusy(true);
     try {
-      await onSave({ full_name: name.trim(), relationship: rel, phone: phone.trim(), preferred_language: lang, consent_status: "not_asked", place_ids: linked });
+      await onSave({ full_name: name.trim(), relationship: rel, phone: phone.trim(), preferred_language: lang, consent_status: initial?.consent_status ?? "not_asked", place_ids: linked });
     } finally {
       setBusy(false);
     }
@@ -35,7 +54,7 @@ export function PersonFields({ places, onSave, onCancel, saveLabel = "Save perso
         <div className="field">
           <label htmlFor="np-rel">Relationship to you</label>
           <select id="np-rel" value={rel} onChange={(e) => setRel(e.target.value)}>
-            {relationships.map((r) => (
+            {(relationships.includes(rel) ? relationships : [rel, ...relationships]).map((r) => (
               <option key={r}>{r}</option>
             ))}
           </select>
@@ -72,9 +91,16 @@ export function PersonFields({ places, onSave, onCancel, saveLabel = "Save perso
           </div>
         )}
       </div>
-      <p className="fp-hint">They get a welcome message before the first visit, asking for their consent.</p>
+      <p className="fp-hint">
+        {initial && initial.phone !== phone.trim()
+          ? "New number: we'll send a new welcome message asking for their consent before the next visit."
+          : "They get a welcome message before the first visit, asking for their consent."}
+      </p>
       {err && <p className="fp-err">Please add a name and phone number.</p>}
       <div className="fp-actions">
+        {onRemove && (
+          <RemoveButton what="person" onRemove={onRemove} />
+        )}
         {onCancel && (
           <button type="button" className="btn btn-outline btn-sm" onClick={onCancel}>
             Cancel

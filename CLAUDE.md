@@ -56,7 +56,8 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 ## Never do
 - Never show a Book button directly; always use `<BookButton>`.
 - Never put secrets (service-role keys, passwords) in code or in
-  `NEXT_PUBLIC_*` variables. Only the Supabase anon key is allowed.
+  `NEXT_PUBLIC_*` variables. Only the Supabase anon key and the Google Maps
+  browser key (restricted to handsbeyond.com in Google Cloud) are allowed.
 - Never present sample prices as final; keep the "sample" wording.
 - Keep the home hero and the "What do you need help with?" section each
   fitting on one laptop screen (about 1366×650 of visible page).

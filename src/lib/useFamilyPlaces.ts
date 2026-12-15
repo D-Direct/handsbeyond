@@ -61,10 +61,13 @@ async function loadFromDb(customerId: string) {
     db().from("receiving_parties").select(PARTY_COLS).is("archived_at", null).order("created_at"),
     db().from("places").select(PLACE_COLS).is("archived_at", null).order("created_at"),
   ]);
+  const places = ((pl.data ?? []) as (Place & { landmarks: string | null })[]).map(toPlace);
+  const live = new Set(places.map((x) => x.id));
   dbState = {
     loadedFor: customerId,
-    parties: ((pr.data ?? []) as PartyRow[]).map(toParty),
-    places: ((pl.data ?? []) as (Place & { landmarks: string | null })[]).map(toPlace),
+    // Links to removed places are ignored.
+    parties: ((pr.data ?? []) as PartyRow[]).map(toParty).map((p) => ({ ...p, place_ids: p.place_ids.filter((x) => live.has(x)) })),
+    places,
     error: pr.error || pl.error ? "Sorry, we couldn't load your saved people and places. Please refresh the page." : "",
   };
   emit();
@@ -93,6 +96,49 @@ async function insertPlace(customerId: string, p: NewPlace): Promise<Place> {
     .single();
   if (error) throw error;
   return { ...p, id: data.id as string };
+}
+
+async function updatePartyRow(p: ReceivingParty, prev: ReceivingParty | undefined): Promise<ReceivingParty> {
+  // A new phone number has not agreed to visits yet: ask again.
+  const consent_status = prev && prev.phone !== p.phone ? "not_asked" : p.consent_status;
+  const { error } = await db()
+    .from("receiving_parties")
+    .update({
+      full_name: p.full_name,
+      relationship: p.relationship,
+      phone: p.phone,
+      preferred_language: p.preferred_language,
+      ...(consent_status !== p.consent_status ? { consent_status, consent_at: null } : {}),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", p.id);
+  if (error) throw error;
+  const before = prev?.place_ids ?? [];
+  const gone = before.filter((x) => !p.place_ids.includes(x));
+  const added = p.place_ids.filter((x) => !before.includes(x));
+  if (gone.length) {
+    const res = await db().from("receiving_party_places").delete().eq("receiving_party_id", p.id).in("place_id", gone);
+    if (res.error) throw res.error;
+  }
+  if (added.length) {
+    const res = await db().from("receiving_party_places").insert(added.map((place_id) => ({ receiving_party_id: p.id, place_id })));
+    if (res.error) throw res.error;
+  }
+  return { ...p, consent_status };
+}
+
+async function updatePlaceRow(p: Place) {
+  const { error } = await db()
+    .from("places")
+    .update({ label: p.label, place_type: p.place_type, address_line: p.address_line, lat: p.lat, lng: p.lng, landmarks: p.landmarks ?? null, updated_at: new Date().toISOString() })
+    .eq("id", p.id);
+  if (error) throw error;
+}
+
+/** Removing hides the row (archived_at), so past requests keep their person and address. */
+async function archiveRow(table: "receiving_parties" | "places", id: string) {
+  const { error } = await db().from(table).update({ archived_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw error;
 }
 
 /**
@@ -167,6 +213,64 @@ export function useFamilyPlaces() {
     [customerId],
   );
 
+  const updateParty = useCallback(
+    async (p: ReceivingParty) => {
+      if (!customerId) {
+        const cur = readDrafts();
+        writeDrafts({ ...cur, parties: cur.parties.map((x) => (x.id === p.id ? p : x)) });
+        return p;
+      }
+      const saved = await updatePartyRow(p, dbState.parties.find((x) => x.id === p.id));
+      dbState = { ...dbState, parties: dbState.parties.map((x) => (x.id === p.id ? saved : x)) };
+      emit();
+      return saved;
+    },
+    [customerId],
+  );
+
+  const updatePlace = useCallback(
+    async (p: Place) => {
+      if (!customerId) {
+        const cur = readDrafts();
+        writeDrafts({ ...cur, places: cur.places.map((x) => (x.id === p.id ? p : x)) });
+        return p;
+      }
+      await updatePlaceRow(p);
+      dbState = { ...dbState, places: dbState.places.map((x) => (x.id === p.id ? p : x)) };
+      emit();
+      return p;
+    },
+    [customerId],
+  );
+
+  const removeParty = useCallback(
+    async (id: string) => {
+      if (!customerId) {
+        const cur = readDrafts();
+        return writeDrafts({ ...cur, parties: cur.parties.filter((x) => x.id !== id) });
+      }
+      await archiveRow("receiving_parties", id);
+      dbState = { ...dbState, parties: dbState.parties.filter((x) => x.id !== id) };
+      emit();
+    },
+    [customerId],
+  );
+
+  const removePlace = useCallback(
+    async (id: string) => {
+      const drop = (s: State): State => ({
+        ...s,
+        places: s.places.filter((x) => x.id !== id),
+        parties: s.parties.map((p) => ({ ...p, place_ids: p.place_ids.filter((x) => x !== id) })),
+      });
+      if (!customerId) return writeDrafts(drop(readDrafts()));
+      await archiveRow("places", id);
+      dbState = drop(dbState);
+      emit();
+    },
+    [customerId],
+  );
+
   return {
     /** false until we know who is signed in and their lists have loaded. */
     loaded: ready && (!customerId || state.loadedFor === customerId),
@@ -176,5 +280,9 @@ export function useFamilyPlaces() {
     error: state.error,
     addParty,
     addPlace,
+    updateParty,
+    updatePlace,
+    removeParty,
+    removePlace,
   };
 }
