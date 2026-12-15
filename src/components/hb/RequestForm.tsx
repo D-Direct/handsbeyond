@@ -7,6 +7,7 @@ import type { RequestPrefill } from "@/lib/hbEvents";
 import { saveDrafts, useFamilyPlaces } from "@/lib/useFamilyPlaces";
 import { createCustomer, signOut, useAuth } from "@/lib/useAuth";
 import { db } from "@/lib/supabase";
+import { minDate, saveRequest } from "@/lib/requests";
 import { allGroups } from "@/data/services";
 import { languageLabel, nearestAgentArea } from "@/data/familyPlaces";
 import { authMessage } from "./SignInForm";
@@ -57,11 +58,6 @@ function findTaskBySlug(slug: string) {
   return null;
 }
 
-/** "2026-12-20T10:00" typed as Sri Lanka time -> a full date-time for the database. */
-const sriLankaTime = (v: string) => new Date(`${v}:00+05:30`).toISOString();
-
-/** Today in Sri Lanka, as the earliest date the picker allows. */
-const minDate = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 16);
 
 type Status = "idle" | "sending" | "done" | "error";
 
@@ -216,25 +212,18 @@ export function RequestForm() {
         if (partyId) partyId = ids.get(partyId) ?? partyId;
         if (placeId) placeId = ids.get(placeId) ?? placeId;
       }
-      // 3. The request itself. The id is made here because the database
-      // only lets a customer read a booking back once it has been saved.
-      const id = crypto.randomUUID();
-      const { error } = await db()
-        .from("bookings")
-        .insert({
-          id,
-          customer_id: c.id,
-          task_id: task.id,
-          receiving_party_id: partyId,
-          place_id: placeId,
-          scheduled_start: sriLankaTime(String(f.get("when"))),
-          is_urgent: groupSlug === "urgent-help",
-          notes: String(f.get("details") || "").trim() || null,
-          created_by: u.id,
-        });
-      if (error) throw error;
-      const saved = await db().from("bookings").select("reference").eq("id", id).maybeSingle();
-      setReference((saved.data?.reference as string | undefined) ?? "");
+      // 3. The request itself.
+      const ref = await saveRequest({
+        customerId: c.id,
+        userId: u.id,
+        taskId: task.id,
+        partyId,
+        placeId,
+        when: String(f.get("when")),
+        notes: String(f.get("details") || "").trim() || null,
+        urgent: groupSlug === "urgent-help",
+      });
+      setReference(ref);
       setStatus("done");
     } catch {
       setStatus("error");

@@ -33,6 +33,11 @@ export type HomeTask = {
   checks: string[];
   /** Task isn't running yet: show "Coming soon" and the "drop a message" note. */
   comingSoon?: boolean;
+  /** Database task id, for requests sent straight from the card. */
+  taskId?: number;
+  /** The request needs a saved person / place (see Task.needsPerson). */
+  needsPerson?: boolean;
+  needsPlace?: boolean;
 };
 
 export type HomeCategory = {
@@ -61,6 +66,9 @@ export const homeCategories: HomeCategory[] = allGroups
         desc: t.intro,
         checks: t.includes,
         comingSoon: !!t.comingSoon,
+        taskId: t.id,
+        needsPerson: t.needsPerson,
+        needsPlace: t.needsPlace,
       })),
   }))
   .filter((c) => c.tasks.length > 0);

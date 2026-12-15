@@ -297,7 +297,7 @@ export function AccountView() {
           <h2 id="acct-requests" className="acct-h">
             Your requests
           </h2>
-          <Link className="btn btn-primary btn-sm" href="/#request">
+          <Link className="btn btn-primary btn-sm" href="/#services">
             New request ↗
           </Link>
         </div>

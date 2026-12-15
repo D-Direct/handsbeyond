@@ -39,7 +39,7 @@ export function SiteHeader() {
               {account.label}
             </Link>
             <ReportButton className="btn btn-outline btn-sm">Sample report</ReportButton>
-            <Link className="btn btn-primary btn-sm" href="/#request">
+            <Link className="btn btn-primary btn-sm" href="/#services">
               Request help ↗
             </Link>
           </div>
@@ -56,7 +56,7 @@ export function SiteHeader() {
           <Link href={account.href} onClick={close}>
             {account.label}
           </Link>
-          <Link className="btn btn-primary" href="/#request" onClick={close}>
+          <Link className="btn btn-primary" href="/#services" onClick={close}>
             Request help ↗
           </Link>
         </nav>
