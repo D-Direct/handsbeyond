@@ -309,7 +309,9 @@ export function AccountView() {
           <ul className="acct-list">
             {bookings.map((b) => (
               <li key={b.id}>
-                <b>{b.tasks?.name_en ?? "Request"}</b>
+                <Link className="acct-job-link" href={`/account/job/?id=${b.id}`}>
+                  <b>{b.tasks?.name_en ?? "Request"}</b>
+                </Link>
                 {b.is_urgent && <span className="fp-tag warn">Urgent</span>}
                 <span className="fp-tag">{statusLabel[b.status] ?? b.status}</span>
                 <span className="fp-sub">
@@ -317,6 +319,9 @@ export function AccountView() {
                   {b.receiving_parties ? ` · for ${b.receiving_parties.full_name}` : ""}
                   {b.places ? ` · at ${b.places.label}` : ""}
                 </span>
+                <Link className="acct-link acct-job-open" href={`/account/job/?id=${b.id}`}>
+                  {b.status === "awaiting_customer" || b.status === "done" ? "Answer now →" : "View →"}
+                </Link>
               </li>
             ))}
           </ul>
