@@ -9,7 +9,7 @@ const links = [
   { href: "/#services", label: "Services" },
   { href: "/#how", label: "How it works" },
   { href: "/#trust", label: "Door-Code Safety" },
-  { href: "/#pricing", label: "Sample Prices" },
+  { href: "/#pricing", label: "Sample Prices", guestOnly: true },
   { href: "/#faqs", label: "FAQs" },
 ];
 
@@ -18,6 +18,8 @@ export function SiteHeader() {
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
   const { user } = useAuth();
+  // Signed-in users don't need the sample price and sample report shortcuts.
+  const navLinks = links.filter((l) => !(user && l.guestOnly));
   const account = user ? { href: "/account/", label: "My account" } : { href: "/sign-in/", label: "Sign in" };
   return (
     <div className="hb contents">
@@ -28,7 +30,7 @@ export function SiteHeader() {
             <img src="/brand/hands-beyond-logo.svg" alt="Hands Beyond – trusted local help" width={1200} height={270} />
           </Link>
           <nav className="nav-links" aria-label="Main">
-            {links.map((l) => (
+            {navLinks.map((l) => (
               <Link key={l.href} href={l.href}>
                 {l.label}
               </Link>
@@ -38,8 +40,8 @@ export function SiteHeader() {
             <Link className="nav-account" href={account.href}>
               {account.label}
             </Link>
-            <ReportButton className="btn btn-outline btn-sm">Sample report</ReportButton>
-            <Link className="btn btn-primary btn-sm" href="/#request">
+            {!user && <ReportButton className="btn btn-outline btn-sm">Sample report</ReportButton>}
+            <Link className="btn btn-primary btn-sm" href="/#services">
               Request help ↗
             </Link>
           </div>
@@ -48,7 +50,7 @@ export function SiteHeader() {
           </button>
         </div>
         <nav className={`mobile-menu${menu ? " show" : ""}`} aria-label="Mobile">
-          {links.map((l) => (
+          {navLinks.map((l) => (
             <Link key={l.href} href={l.href} onClick={close}>
               {l.label}
             </Link>
@@ -56,7 +58,7 @@ export function SiteHeader() {
           <Link href={account.href} onClick={close}>
             {account.label}
           </Link>
-          <Link className="btn btn-primary" href="/#request" onClick={close}>
+          <Link className="btn btn-primary" href="/#services" onClick={close}>
             Request help ↗
           </Link>
         </nav>

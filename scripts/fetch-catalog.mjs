@@ -34,7 +34,7 @@ function priceType(t, methodCode) {
 async function load() {
   const [groups, tasks, highlights, methods, districts, towns] = await Promise.all([
     get("task_groups?select=id,slug,name_en,tile_text,description,status,sort_order&status=neq.hidden&order=sort_order,id"),
-    get("tasks?select=id,group_id,slug,name_en,summary,description,default_pricing_method_id,sample_price,price_unit,price_note,status,needs_receiving_party,needs_place,sort_order&status=neq.hidden&order=sort_order,id"),
+    get("tasks?select=id,group_id,slug,name_en,summary,description,default_pricing_method_id,sample_price,price_unit,price_note,duration_text,show_on_home,status,needs_receiving_party,needs_place,sort_order&status=neq.hidden&order=sort_order,id"),
     get("task_highlights?select=task_id,text_en,sort_order&order=sort_order,id"),
     get("pricing_methods?select=id,code&is_active=eq.true"),
     get("districts?select=id,name_en,lat,lng,sort_order&order=sort_order,id"),
@@ -70,6 +70,9 @@ export function build({ groups, tasks, highlights, methods, districts, towns }) 
           ...(t.price_note ? { priceNote: t.price_note } : {}),
           needsPerson: t.needs_receiving_party,
           needsPlace: t.needs_place,
+          ...(t.duration_text ? { duration: t.duration_text } : {}),
+          ...(t.show_on_home ? { onHome: true } : {}),
+          ...(t.status === "coming_soon" ? { comingSoon: true } : {}),
         };
       }),
   }));

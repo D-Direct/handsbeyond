@@ -12,6 +12,17 @@ A desktop web app for the Hands Beyond team:
   be cancelled with a reason.
 - **Agents**: approve, pause or review agents, and approve tasks that need
   approval (instead of editing the `agents` table in Supabase).
+- **Tasks**: add and edit task groups and tasks: website text, "what's
+  included" points, sample prices, what the request form asks, and how jobs
+  run (commission, agent approval, reply time, cancellation cut-off…), and
+  whether it shows in the home page's "What do you need help with?" section
+  (first 4 ticked tasks per group).
+  Tasks are never deleted: set them to **Hidden** instead, so old jobs keep
+  them. Web addresses are fixed once created.
+  Changes reach this app and the agent app straight away. The public website
+  is built ahead of time, so the **Publish to website** button rebuilds it
+  (live about 2–3 minutes later). The page shows how many saved changes are
+  not on the website yet.
 
 Phase 1 is manual assignment only. Automatic assignment is phase 2.
 
@@ -39,6 +50,18 @@ Phase 1 is manual assignment only. Automatic assignment is phase 2.
    Switch it back to `main` after the merge.
    When approved, add the custom domain `admin.handsbeyond.com` under the
    Worker's Settings > Domains & Routes.
+
+## Publish to website: one-time setup
+
+The button calls the Supabase function `publish-website`
+(`supabase/functions/publish-website/`), which keeps the Cloudflare link secret
+and only works for admins.
+
+1. Cloudflare > Workers & Pages > `handsbeyond` (the website) > Settings >
+   Builds > Deploy Hooks: create a hook, name `admin-publish`, branch `main`.
+   Copy the link.
+2. Supabase > Edge Functions > Secrets: add `WEBSITE_DEPLOY_HOOK_URL` with
+   that link.
 
 ## Checks before saving to GitHub
 

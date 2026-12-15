@@ -255,6 +255,18 @@ html { scroll-behavior: smooth; }
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--green); }
+.hb .soon-tag { margin-left: 10px; padding: 3px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--ink); letter-spacing: 0.04em; }
+.hb .card-req { margin-top: 10px; }
+.hb .card-req-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.hb .card-req .field label { font-size: 0.78rem; }
+.hb .card-req .field input, .hb .card-req .field select, .hb .card-req .field textarea { padding: 9px 12px; font-size: 0.9rem; }
+.hb .card-req-actions { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.hb .card-req-actions .btn { flex: 1; }
+.hb .card-req-err { margin: 10px 0 0; font-size: 0.84rem; font-weight: 600; color: var(--urgent); }
+.hb .card-req-done { margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: var(--green-tint); }
+.hb .card-req-done p { margin: 0 0 6px; }
+@media (max-width: 680px) { .hb .card-req-grid { grid-template-columns: 1fr; } .hb .card-req-grid .field.full { grid-column: auto; } }
+.hb .soon-note { margin: 0 0 10px; font-size: 0.84rem; font-weight: 600; color: var(--green-mid); }
 .hb .preview-list { list-style: none; padding: 0; margin: 16px 0 22px; border-top: 1px solid var(--line); }
 .hb .preview-list li {
   padding: 10px 0 10px 26px;
