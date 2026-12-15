@@ -1,20 +1,24 @@
 /**
  * Agents sign in and sign up on the main website (one login page for
  * everyone); it sends them back here already signed in, and says which
- * website it is (so a website preview gets agents back to that preview).
- * Otherwise NEXT_PUBLIC_WEBSITE_URL, or handsbeyond.com.
+ * website it is. Only a website *preview* is remembered (so testing a preview
+ * gets agents back to that preview); otherwise NEXT_PUBLIC_WEBSITE_URL, or
+ * handsbeyond.com, so the live app never sends people to a workers.dev address.
  */
-const OURS = /^https:\/\/([a-z0-9-]+\.)*(handsbeyond\.com|handsbeyond\.workers\.dev)$/;
+const PREVIEW = /^https:\/\/[a-z0-9-]+-handsbeyond\.handsbeyond\.workers\.dev$/;
 const KEY = "hb-website";
 
 export function rememberWebsite(origin: string | null) {
-  if (origin && OURS.test(origin)) window.localStorage.setItem(KEY, origin);
+  if (!origin) return;
+  if (PREVIEW.test(origin)) window.localStorage.setItem(KEY, origin);
+  else window.localStorage.removeItem(KEY);
 }
 
 export function websiteUrl(): string {
   if (typeof window !== "undefined") {
     const saved = window.localStorage.getItem(KEY);
-    if (saved && OURS.test(saved)) return saved;
+    if (saved && PREVIEW.test(saved)) return saved;
+    if (saved) window.localStorage.removeItem(KEY);
   }
   return (process.env.NEXT_PUBLIC_WEBSITE_URL || "https://handsbeyond.com").replace(/\/$/, "");
 }
