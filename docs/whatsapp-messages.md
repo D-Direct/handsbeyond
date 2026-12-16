@@ -1,4 +1,6 @@
-# WhatsApp job update messages (DRAFT, for approval)
+# WhatsApp job update messages
+
+Wording approved by the team on 16 Dec 2026 (`new_message` added afterwards, for the per-job chat).
 
 These are the automatic messages a customer gets on WhatsApp. Each one must be
 approved by the Hands Beyond team, then submitted to Meta as a **utility**
@@ -20,6 +22,7 @@ Every message ends with a "View job" button that opens the job page
 | `budget_request` | Helper asks for extra budget | {{1}} is asking for an extra {{2}} for job {{3}}: "{{4}}". Please approve or decline on the job page. |
 | `job_cancelled` | Job cancelled | Job {{1}} ({{2}}) has been cancelled. Reply here if you have any questions. |
 | `no_agent_found` | Nobody available | Sorry {{1}}, we couldn't find a helper for {{2}} at that time. Reply here and we'll help you pick another time. |
+| `new_message` | Agent or team writes in the job chat and the customer hasn't messaged us on WhatsApp in the last 24 hours | New message from {{1}} about job {{2}}: "{{3}}". Reply here to answer. |
 
 Agent messages (`job_offer`, `job_confirmed`, `job_cancelled`, `budget_decided`)
 show in the agent app's Updates list for now; phone push notifications come later.
@@ -30,3 +33,31 @@ show in the agent app's Updates list for now; phone push notifications come late
   promotions (those are "marketing" messages, charged about 35x more).
 - A customer reply opens a 24-hour window in which agents and staff can chat
   freely. After 24 hours only approved templates can be sent.
+
+## Setup (once, by the account owner)
+1. **Meta Business account**: business.facebook.com > create a business
+   portfolio named Hands Beyond. Add a second admin.
+2. **Business verification**: Business settings > Security centre > Start
+   verification. Upload the company registration papers. Use the same name
+   and address as on handsbeyond.com.
+3. **WhatsApp app**: developers.facebook.com > My apps > Create app > Business,
+   add the WhatsApp product, then connect the Hands Beyond phone number
+   (a number that isn't on the WhatsApp app) and set the display name
+   "Hands Beyond".
+4. **Payment**: WhatsApp Manager > Payment settings > add a card.
+5. **Templates**: WhatsApp Manager > Message templates > create each template
+   above, category **Utility**, language **English**, with a "Visit website"
+   button "View job" whose link is `https://handsbeyond.com/account/job/?id={{1}}`.
+6. **Access token**: Business settings > System users > add an admin system
+   user, give it the app and the WhatsApp account, generate a token with
+   `whatsapp_business_messaging` and `whatsapp_business_management`
+   (never expires).
+7. **Secrets**: Supabase > Edge Functions > Secrets: add the values listed at
+   the top of `supabase/functions/whatsapp/index.ts`. Keep `WA_MODE` as
+   `test` and list your own number in `WA_TEST_NUMBERS`.
+8. **Webhook**: in the Meta app > WhatsApp > Configuration, callback URL
+   `https://byhjxzjzpmqxiiemxxgg.supabase.co/functions/v1/whatsapp`, verify
+   token = `WA_VERIFY_TOKEN`; subscribe to `messages`.
+9. **Send schedule** (Claude can do this): a database schedule calls the
+   function every minute with `?run=send` and the `x-hb-secret` header.
+10. Test with your own phone, then switch `WA_MODE` to `live` once approved.

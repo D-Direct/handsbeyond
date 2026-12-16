@@ -8,6 +8,7 @@ import type { User } from "@supabase/supabase-js";
 import { createCustomer, refreshCustomer, signOut, useAuth, type Customer } from "@/lib/useAuth";
 import { nextPath } from "@/lib/nextPath";
 import { goToOtherAppIfNeeded } from "@/lib/otherApps";
+import { WhatsAppOptIn } from "./WhatsAppOptIn";
 
 type Booking = {
   id: string;
@@ -275,6 +276,7 @@ export function AccountView() {
             <dd>{customer.country || "—"}</dd>
           </dl>
         )}
+        {!editing && <WhatsAppOptIn customerId={customer.id} phone={customer.phone} />}
         <div className="fp-actions" style={{ justifyContent: "flex-start" }}>
           <Link className="btn btn-outline btn-sm" href="/family-and-places/">
             Family &amp; Places →
