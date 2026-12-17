@@ -21,10 +21,17 @@ export function SiteHeader() {
   // Signed-in users don't need the sample price and sample report shortcuts.
   const navLinks = links.filter((l) => !(user && l.guestOnly));
   const account = user ? { href: "/account/", label: "My account" } : { href: "/sign-in/", label: "Sign in" };
+  // Signed-in shortcuts to parts of My account.
+  const userLinks = user
+    ? [
+        { href: "/my-requests/", label: "My Requests" },
+        { href: "/family-and-places/", label: "Family & Places" },
+      ]
+    : [];
   return (
     <div className="hb contents">
       <header>
-        <div className="container nav">
+        <div className={`container nav${user ? " signed-in" : ""}`}>
           <Link className="brand" href="/" aria-label="Hands Beyond home">
             {/* eslint-disable-next-line @next/next/no-img-element -- static site: SVG logo */}
             <img src="/brand/hands-beyond-logo.svg" alt="Hands Beyond – trusted local help" width={1200} height={270} />
@@ -37,6 +44,11 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="nav-actions">
+            {userLinks.map((l) => (
+              <Link key={l.href} className="nav-account" href={l.href}>
+                {l.label}
+              </Link>
+            ))}
             <Link className="nav-account" href={account.href}>
               {account.label}
             </Link>
@@ -49,8 +61,13 @@ export function SiteHeader() {
             ☰
           </button>
         </div>
-        <nav className={`mobile-menu${menu ? " show" : ""}`} aria-label="Mobile">
+        <nav className={`mobile-menu${user ? " signed-in" : ""}${menu ? " show" : ""}`} aria-label="Mobile">
           {navLinks.map((l) => (
+            <Link key={l.href} href={l.href} onClick={close}>
+              {l.label}
+            </Link>
+          ))}
+          {userLinks.map((l) => (
             <Link key={l.href} href={l.href} onClick={close}>
               {l.label}
             </Link>
