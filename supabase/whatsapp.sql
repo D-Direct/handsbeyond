@@ -18,17 +18,25 @@
 alter table public.customers
   add column if not exists whatsapp_opt_in    boolean not null default false,
   add column if not exists whatsapp_opt_in_at timestamptz,
-  add column if not exists wa_last_inbound_at timestamptz;
+  add column if not exists wa_last_inbound_at timestamptz,
+  -- WhatsApp's private ID for this customer ("BSUID"). Customers who use a
+  -- WhatsApp username may hide their number; WhatsApp then sends only this ID.
+  add column if not exists wa_user_id         text;
+create unique index if not exists customers_wa_user_id_idx on public.customers (wa_user_id) where wa_user_id is not null;
 
 create or replace function public.stamp_whatsapp_opt_in()
 returns trigger language plpgsql as $$
 begin
   if tg_op = 'UPDATE' then
     new.whatsapp_opt_in_at := old.whatsapp_opt_in_at;
-    -- Only the WhatsApp function (service role) records incoming messages.
-    if current_user in ('authenticated', 'anon') then new.wa_last_inbound_at := old.wa_last_inbound_at; end if;
+    -- Only the WhatsApp function (service role) records incoming messages and IDs.
+    if current_user in ('authenticated', 'anon') then
+      new.wa_last_inbound_at := old.wa_last_inbound_at;
+      new.wa_user_id := old.wa_user_id;
+    end if;
   elsif current_user in ('authenticated', 'anon') then
     new.wa_last_inbound_at := null;
+    new.wa_user_id := null;
   end if;
   if new.whatsapp_opt_in is distinct from (tg_op = 'UPDATE' and old.whatsapp_opt_in) then
     new.whatsapp_opt_in_at := case when new.whatsapp_opt_in then now() else null end;
@@ -123,10 +131,12 @@ grant execute on function public.send_job_message(uuid, text) to authenticated;
 -- 3. WhatsApp messages we couldn't match to a job (staff only).
 create table if not exists public.wa_inbox (
   id          bigint generated always as identity primary key,
-  from_phone  text not null,
+  from_phone  text,
+  wa_user_id  text,
   customer_id uuid references public.customers(id) on delete set null,
   body        text not null,
   wa_id       text unique,
+  check (from_phone is not null or wa_user_id is not null),
   handled_at  timestamptz,
   created_at  timestamptz not null default now()
 );

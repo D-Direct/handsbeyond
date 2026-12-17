@@ -60,4 +60,7 @@ show in the agent app's Updates list for now; phone push notifications come late
    token = `WA_VERIFY_TOKEN`; subscribe to `messages`.
 9. **Send schedule** (Claude can do this): a database schedule calls the
    function every minute with `?run=send` and the `x-hb-secret` header.
-10. Test with your own phone, then switch `WA_MODE` to `live` once approved.
+10. **Username (optional, free)**: WhatsApp Manager > Phone number > Profile >
+    Username > reserve `handsbeyond`. It switches on when usernames reach
+    Sri Lanka. A username does not replace the phone number.
+11. Test with your own phone, then switch `WA_MODE` to `live` once approved.

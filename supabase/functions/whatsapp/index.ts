@@ -22,7 +22,7 @@
 //   WA_VERIFY_TOKEN     any long random text; typed into Meta's webhook setup
 //   WA_CRON_SECRET      any long random text; used by the send schedule
 //   WA_MODE             "test" (default) or "live"
-//   WA_TEST_NUMBERS     comma-separated numbers allowed in test mode, e.g. 94771234567
+//   WA_TEST_NUMBERS     comma-separated numbers (or WhatsApp user IDs) allowed in test mode, e.g. 94771234567
 //   WA_GRAPH_VERSION    optional, default v26.0
 //   SITE_URL            optional, default https://handsbeyond.com
 //
@@ -33,7 +33,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
 const live = env("WA_MODE") === "live";
-const testNumbers = new Set(env("WA_TEST_NUMBERS").split(",").map((s) => digits(s)).filter(Boolean));
+// Phone numbers become digits; WhatsApp user IDs (e.g. "LK.abc123") are kept as typed.
+const testNumbers = new Set(env("WA_TEST_NUMBERS").split(",").map((s) => s.trim()).map((s) => (/[a-z]/i.test(s) ? s : digits(s))).filter(Boolean));
 const site = env("SITE_URL", "https://handsbeyond.com").replace(/\/$/, "");
 const DAY = 24 * 3600 * 1000;
 
@@ -90,7 +91,7 @@ async function signedByMeta(raw: string, header: string | null): Promise<boolean
 
 // ---------------------------------------------------------------- receiving
 
-type WaMessage = { id: string; from: string; type: string; text?: { body: string }; button?: { text: string }; interactive?: { button_reply?: { title: string } } };
+type WaMessage = { id: string; from?: string; from_user_id?: string; type: string; text?: { body: string }; button?: { text: string }; interactive?: { button_reply?: { title: string } } };
 type WaStatus = { id: string; status: string; errors?: { title?: string }[] };
 
 async function handleWebhook(body: { entry?: { changes?: { value?: { messages?: WaMessage[]; statuses?: WaStatus[] } }[] }[] }) {
@@ -103,16 +104,19 @@ async function handleWebhook(body: { entry?: { changes?: { value?: { messages?: 
 }
 
 async function receive(m: WaMessage) {
-  const from = digits(m.from);
+  const from = digits(m.from); // may be empty: customers with a username can hide their number
+  const userId = m.from_user_id ?? null;
   const text = m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title ??
     `[${m.type} message: please ask the customer to send text, or call them]`;
 
-  // Match the sender to a customer by phone.
-  const { data: customers } = await db.from("customers").select("id, phone");
-  const customer = (customers ?? []).find((c) => c.phone && digits(c.phone) === from) ?? null;
+  // Match the sender to a customer: by WhatsApp's private ID first, then by phone.
+  const { data: customers } = await db.from("customers").select("id, phone, wa_user_id");
+  const customer = (customers ?? []).find((c) => userId && c.wa_user_id === userId) ??
+    (customers ?? []).find((c) => from && c.phone && digits(c.phone) === from) ?? null;
 
   if (customer) {
-    await db.from("customers").update({ wa_last_inbound_at: new Date().toISOString() }).eq("id", customer.id);
+    // Remember the ID, so we can still reach them if they later hide their number.
+    await db.from("customers").update({ wa_last_inbound_at: new Date().toISOString(), ...(userId ? { wa_user_id: userId } : {}) }).eq("id", customer.id);
     // Their open job with the nearest date.
     const { data: jobs } = await db.from("bookings").select("id, agent_id, scheduled_start")
       .eq("customer_id", customer.id).not("status", "in", "(closed,cancelled)")
@@ -128,7 +132,7 @@ async function receive(m: WaMessage) {
       console.error("chat insert", error);
     }
   }
-  await db.from("wa_inbox").upsert({ from_phone: from, customer_id: customer?.id ?? null, body: text, wa_id: m.id }, { onConflict: "wa_id", ignoreDuplicates: true });
+  await db.from("wa_inbox").upsert({ from_phone: from || null, wa_user_id: userId, customer_id: customer?.id ?? null, body: text, wa_id: m.id }, { onConflict: "wa_id", ignoreDuplicates: true });
 }
 
 const statusRank: Record<string, number> = { queued: 0, sent: 1, delivered: 2, read: 3, failed: 4 };
@@ -167,10 +171,14 @@ async function callMeta(payload: Record<string, unknown>): Promise<Sent> {
 /** Template values may not hold line breaks or long runs of spaces. */
 const clean = (p: string) => (p || "-").replace(/\s+/g, " ").trim().slice(0, 200) || "-";
 
+/** Who to send to: the phone number, WhatsApp's private ID, or both (the number wins). */
+type To = { phone: string; userId: string | null };
+const address = (to: To) => ({ ...(to.phone ? { to: to.phone } : {}), ...(to.userId ? { recipient: to.userId } : {}) });
+
 /** An approved template, with the job page as its button link. */
-const template = (to: string, name: string, params: string[], bookingId: string) =>
+const template = (to: To, name: string, params: string[], bookingId: string) =>
   callMeta({
-    to,
+    ...address(to),
     type: "template",
     template: {
       name,
@@ -184,13 +192,13 @@ const template = (to: string, name: string, params: string[], bookingId: string)
 
 type Job = {
   id: string; reference: string; scheduled_start: string; agent_id: string | null;
-  customers: { id: string; full_name: string; phone: string | null; whatsapp_opt_in: boolean; wa_last_inbound_at: string | null } | null;
+  customers: { id: string; full_name: string; phone: string | null; wa_user_id: string | null; whatsapp_opt_in: boolean; wa_last_inbound_at: string | null } | null;
   tasks: { name_en: string } | null;
 };
 
 async function loadJob(id: string): Promise<{ job: Job; agentName: string } | null> {
   const { data } = await db.from("bookings")
-    .select("id, reference, scheduled_start, agent_id, customers(id, full_name, phone, whatsapp_opt_in, wa_last_inbound_at), tasks(name_en)")
+    .select("id, reference, scheduled_start, agent_id, customers(id, full_name, phone, wa_user_id, whatsapp_opt_in, wa_last_inbound_at), tasks(name_en)")
     .eq("id", id).maybeSingle();
   if (!data) return null;
   const job = data as unknown as Job;
@@ -234,7 +242,8 @@ async function paramsFor(name: string, job: Job, agentName: string): Promise<str
 }
 
 /** May this number get messages now? In test mode only listed numbers. */
-const allowed = (to: string) => !!to && (live || testNumbers.has(to));
+const allowed = (to: To) => (!!to.phone || !!to.userId) && (live || testNumbers.has(to.phone) || (!!to.userId && testNumbers.has(to.userId)));
+const toOf = (c: { phone: string | null; wa_user_id: string | null }): To => ({ phone: digits(c.phone), userId: c.wa_user_id });
 
 async function sendWaiting() {
   const since = new Date(Date.now() - DAY).toISOString();
@@ -256,7 +265,7 @@ async function sendWaiting() {
     const fail = (why: string) => db.from("notifications").update({ status: "failed", provider_ref: why.slice(0, 200) }).eq("id", n.id);
     if (!loaded || !c) { await fail("no job"); continue; }
     if (!c.whatsapp_opt_in) { await fail("no WhatsApp consent"); continue; }
-    const to = digits(c.phone);
+    const to = toOf(c);
     if (!allowed(to)) continue; // test mode: wait (expires after 24 h)
     const params = await paramsFor(n.template, loaded.job, loaded.agentName);
     if (!params) { await fail("unknown template"); continue; }
@@ -276,15 +285,15 @@ async function sendWaiting() {
   for (const m of chats ?? []) {
     const loaded = await loadJob(m.booking_id);
     const c = loaded?.job.customers;
-    const to = digits(c?.phone);
-    if (!loaded || !c?.whatsapp_opt_in || !to) { await db.from("job_messages").update({ wa_status: null }).eq("id", m.id); continue; }
+    const to = c ? toOf(c) : null;
+    if (!loaded || !c?.whatsapp_opt_in || !to || (!to.phone && !to.userId)) { await db.from("job_messages").update({ wa_status: null }).eq("id", m.id); continue; }
     if (!allowed(to)) continue;
     const who = m.sender === "agent" ? loaded.agentName : "Hands Beyond team";
     // Free text only within 24 h of the customer's last WhatsApp message;
     // otherwise an approved "new_message" template invites them to reply.
     const open = c.wa_last_inbound_at && Date.now() - new Date(c.wa_last_inbound_at).getTime() < DAY - 60000;
     const r = open
-      ? await callMeta({ to, type: "text", text: { body: `${who} (job ${loaded.job.reference}):\n${m.body}` } })
+      ? await callMeta({ ...address(to), type: "text", text: { body: `${who} (job ${loaded.job.reference}):\n${m.body}` } })
       : await template(to, "new_message", [who, loaded.job.reference, m.body.slice(0, 200)], loaded.job.id);
     if (r.ok) {
       await db.from("job_messages").update({ wa_status: "sent", wa_id: r.id }).eq("id", m.id);
