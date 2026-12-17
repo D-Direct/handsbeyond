@@ -16,7 +16,7 @@ A desktop web app for the Hands Beyond team:
   included" points, sample prices, what the request form asks, and how jobs
   run (commission, agent approval, reply time, cancellation cut-off…), and
   whether it shows in the home page's "What do you need help with?" section
-  (first 4 ticked tasks per group).
+  (every ticked task in the group, two per row, in order).
   Tasks are never deleted: set them to **Hidden** instead, so old jobs keep
   them. Web addresses are fixed once created.
   Changes reach this app and the agent app straight away. The public website

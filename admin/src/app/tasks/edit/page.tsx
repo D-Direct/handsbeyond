@@ -125,7 +125,6 @@ function TaskEdit() {
 
   // Friendly reminders that don't stop saving.
   const warnings: string[] = [];
-  if (f.show_on_home && f.status !== "hidden" && homeOthers >= 4) warnings.push(`This group already has ${homeOthers} tasks on the home page; only the first 4 (by order) are shown.`);
   if (f.status !== "hidden") {
     if (!f.summary.trim()) warnings.push("It has no short summary for the website.");
     if (!f.description.trim()) warnings.push("It has no description for the website.");
@@ -284,7 +283,7 @@ function TaskEdit() {
         <div>
           <Check on={f.show_on_home} onChange={(v) => set("show_on_home", v)}>Show on the home page (&quot;What do you need help with?&quot;)</Check>
           <p className="mt-1 text-xs text-muted">
-            Up to 4 tasks per group fit there. This group has {homeOthers} other task{homeOthers === 1 ? "" : "s"} on the home page. Home page prices stay at $0 until the team confirms them.
+            All ticked tasks show there, two per row, in order. This group has {homeOthers} other task{homeOthers === 1 ? "" : "s"} on the home page. Home page prices stay at $0 until the team confirms them.
           </p>
         </div>
       </Card>

@@ -3,15 +3,14 @@
  *
  * Built from the task catalogue (database, via catalog.generated.json): every
  * group with at least one task ticked "Show on home page" in the admin Tasks
- * tab becomes a category button, and its ticked tasks become the cards (at most
- * HOME_TASKS_PER_GROUP, in their admin order, so the section fits one laptop
- * screen). Prices stay at $0 until the team confirms them.
+ * tab becomes a category button, and all its ticked tasks become the cards, in
+ * their admin order, two per row. On a laptop the card list is as tall as the
+ * preview card and scrolls when there are more rows (see #services
+ * .task-pills in hb.css), so the section still fits one screen. Prices stay
+ * at $0 until the team confirms them.
  */
 
 import { allGroups } from "./services";
-
-/** More cards than this would push the section past one laptop screen. */
-export const HOME_TASKS_PER_GROUP = 4;
 
 /** Shown instead of real prices until the team confirms them. */
 const HOME_PRICE = "Est. $0 USD";
@@ -56,7 +55,6 @@ export const homeCategories: HomeCategory[] = allGroups
     label: g.name,
     tasks: g.tasks
       .filter((t) => t.onHome)
-      .slice(0, HOME_TASKS_PER_GROUP)
       .map((t) => ({
         title: t.name,
         taskSlug: t.slug,
