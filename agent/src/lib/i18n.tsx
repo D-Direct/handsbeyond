@@ -165,10 +165,10 @@ const en = {
   noteToCustomer: "Note to the customer",
   sendPrice: "Send price",
 
-  confirmedBanner: "Confirmed. The customer has paid.",
+  confirmedBanner: "Confirmed. You are booked for this visit.",
   openMaps: "Open in Maps",
   idCode: "ID code: say this at the door",
-  idCodeSub: "The person you visit has been sent your photo and this code.",
+  idCodeSub: "The customer has this code too. Say it at the door so the family knows you are from Hands Beyond.",
   personVisiting: "Person you are visiting",
   call: "Call",
   onMyWay: "I'm on my way",
@@ -231,7 +231,7 @@ const en = {
   addMore: "Add photo",
   notesForCustomer: "Notes for the customer",
   done: "Done",
-  doneNote: "After you tap Done, the person you visited is asked to confirm and the customer gets your photos and notes.",
+  doneNote: "After you tap Done, the customer gets your photos and notes and is asked to confirm.",
   needTwoPhotos: "Add at least 2 finish photos.",
 
   summaryTitle: "Job summary",
@@ -446,10 +446,10 @@ const si: Dict = {
   noteToCustomer: "පාරිභෝගිකයාට සටහනක්",
   sendPrice: "මිල යවන්න",
 
-  confirmedBanner: "තහවුරුයි. පාරිභෝගිකයා ගෙවා ඇත.",
+  confirmedBanner: "තහවුරුයි. මෙම චාරිකාව සඳහා ඔබව වෙන් කර ඇත.",
   openMaps: "සිතියමෙන් බලන්න",
   idCode: "හැඳුනුම් කේතය: දොරකඩදී මෙය කියන්න",
-  idCodeSub: "ඔබ හමුවන පුද්ගලයාට ඔබේ ඡායාරූපය සහ මෙම කේතය යවා ඇත.",
+  idCodeSub: "පාරිභෝගිකයා ළඟත් මෙම කේතය ඇත. ඔබ Hands Beyond වෙතින් බව පවුලට දැනගැනීමට, දොරටුවේදී එය කියන්න.",
   personVisiting: "ඔබ හමුවන පුද්ගලයා",
   call: "අමතන්න",
   onMyWay: "මම එනවා",
@@ -512,7 +512,7 @@ const si: Dict = {
   addMore: "ඡායාරූපයක්",
   notesForCustomer: "පාරිභෝගිකයාට සටහන්",
   done: "අවසන්",
-  doneNote: "ඔබ අවසන් ඔබූ පසු, ඔබ හමුවූ පුද්ගලයාගෙන් තහවුරු කිරීමක් ඉල්ලන අතර පාරිභෝගිකයාට ඔබේ ඡායාරූප සහ සටහන් ලැබේ.",
+  doneNote: "ඔබ “අවසන්” එබූ පසු, පාරිභෝගිකයාට ඔබේ ඡායාරූප සහ සටහන් ලැබෙන අතර තහවුරු කරන ලෙස ඉල්ලනු ලැබේ.",
   needTwoPhotos: "අවම වශයෙන් අවසාන ඡායාරූප 2 ක් එක් කරන්න.",
 
   summaryTitle: "රැකියා සාරාංශය",
