@@ -29,8 +29,9 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 - `src/data/faqs.ts` – FAQs (also sent to Google as FAQ structured data).
 - `src/components/BookButton.tsx` – the ONLY place that shows or hides booking.
 - `src/data/homeServices.ts` – home page task section, built from the catalog:
-  tasks ticked "Show on home page" in admin (`tasks.show_on_home`, first 4 per
-  group; see `supabase/home_tasks.sql`). Home prices stay at $0.
+  tasks ticked "Show on home page" in admin (`tasks.show_on_home`, all ticked tasks
+  per group, two per row; the list scrolls on a laptop so the section still
+  fits one screen; see `supabase/home_tasks.sql`). Home prices stay at $0.
 - `src/data/homeFaqs.ts` – home page questions.
 - `src/app/page.tsx` + `src/components/hb/` – home page, site header and footer,
   built from the approved design preview. Their styles are in

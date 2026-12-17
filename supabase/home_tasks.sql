@@ -7,7 +7,7 @@ alter table public.tasks
   add column if not exists show_on_home boolean not null default false;
 
 comment on column public.tasks.show_on_home is
-  'Shown in the home page "What do you need help with?" section (first 4 per group, by sort_order).';
+  'Shown in the home page "What do you need help with?" section (all ticked tasks per group, by sort_order).';
 
 -- The tasks the home page showed before this change, with their durations.
 update public.tasks t
