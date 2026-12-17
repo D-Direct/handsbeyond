@@ -6,8 +6,8 @@ import { createClient } from "@supabase/supabase-js";
  * security) decide what a logged-in admin can read or change. Someone who is
  * not an admin gets nothing back, even if they find this site.
  */
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://byhjxzjzpmqxiiemxxgg.supabase.co";
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "sb_publishable_5zWnCtKTHnYs4AVeMgOH9w_t8bUGWeE";
 
 export const isConfigured = Boolean(url && anonKey);
 
