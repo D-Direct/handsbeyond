@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ReportButton } from "./ReportButton";
 import { useAuth } from "@/lib/useAuth";
+import { openOtherApp, otherAppRole } from "@/lib/otherApps";
 
 const links = [
   { href: "/#services", label: "Services" },
@@ -18,6 +19,20 @@ export function SiteHeader() {
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
   const { user } = useAuth();
+  // Admins and agents get a link to their own app (opens it already signed in).
+  const [appRole, setAppRole] = useState<{ id: string; role: "admin" | "agent" } | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    let live = true;
+    otherAppRole().then((role) => {
+      if (live) setAppRole(role ? { id: user.id, role } : null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [user]);
+  const role = user && appRole?.id === user.id ? appRole.role : null;
+  const appLink = role ? { label: role === "admin" ? "Admin" : "Agent app", open: () => void openOtherApp(role) } : null;
   // Signed-in users don't need the sample price and sample report shortcuts.
   const navLinks = links.filter((l) => !(user && l.guestOnly));
   const account = user ? { href: "/account/", label: "My account" } : { href: "/sign-in/", label: "Sign in" };
@@ -31,7 +46,7 @@ export function SiteHeader() {
   return (
     <div className="hb contents">
       <header>
-        <div className={`container nav${user ? " signed-in" : ""}`}>
+        <div className={`container nav${user ? " signed-in" : ""}${appLink ? " has-app" : ""}`}>
           <Link className="brand" href="/" aria-label="Hands Beyond home">
             {/* eslint-disable-next-line @next/next/no-img-element -- static site: SVG logo */}
             <img src="/brand/hands-beyond-logo.svg" alt="Hands Beyond – trusted local help" width={1200} height={270} />
@@ -44,6 +59,11 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="nav-actions">
+            {appLink && (
+              <button type="button" className="nav-account nav-app" onClick={appLink.open}>
+                {appLink.label}
+              </button>
+            )}
             {userLinks.map((l) => (
               <Link key={l.href} className="nav-account" href={l.href}>
                 {l.label}
@@ -61,7 +81,7 @@ export function SiteHeader() {
             ☰
           </button>
         </div>
-        <nav className={`mobile-menu${user ? " signed-in" : ""}${menu ? " show" : ""}`} aria-label="Mobile">
+        <nav className={`mobile-menu${user ? " signed-in" : ""}${appLink ? " has-app" : ""}${menu ? " show" : ""}`} aria-label="Mobile">
           {navLinks.map((l) => (
             <Link key={l.href} href={l.href} onClick={close}>
               {l.label}
@@ -72,6 +92,11 @@ export function SiteHeader() {
               {l.label}
             </Link>
           ))}
+          {appLink && (
+            <button type="button" className="nav-app" onClick={appLink.open}>
+              {appLink.label}
+            </button>
+          )}
           <Link href={account.href} onClick={close}>
             {account.label}
           </Link>

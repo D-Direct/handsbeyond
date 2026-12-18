@@ -825,3 +825,23 @@ html, .hb { overflow-x: clip; }
 .hb .apply-consent input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--green); }
 .hb .apply-consent a { color: var(--green); text-decoration: underline; }
 .hb .apply-form .btn { width: 100%; justify-content: center; }
+
+/* Header "Admin" / "Agent app" link (a button: it hands the sign-in over to that app). */
+.hb button.nav-app { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.hb button.nav-account.nav-app { font-size: 0.88rem; font-weight: 700; color: var(--green); padding: 0 6px; }
+.hb button.nav-app:hover { text-decoration: underline; }
+/* With the extra "Admin" / "Agent app" link, use the ☰ menu below 1366px wide. */
+@media (min-width: 1200px) and (max-width: 1365px) {
+.hb .nav.signed-in.has-app .nav-links, .hb .nav.signed-in.has-app .nav-actions { display: none; }
+.hb .nav.signed-in.has-app .menu-toggle { display: block; }
+.hb .mobile-menu.signed-in.has-app {
+    position: absolute;
+    top: 80px;
+    left: 0;
+    right: 0;
+    background: var(--paper);
+    padding: 18px 24px 24px;
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow); }
+.hb .mobile-menu.signed-in.has-app.show { display: grid; gap: 14px; }
+}
