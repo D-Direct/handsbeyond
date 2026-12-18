@@ -34,6 +34,29 @@ export async function loadAgents(): Promise<Agent[]> {
   return (data as unknown as Agent[]) || [];
 }
 
+/** People who left their details on the website to become an agent (table `interest`). */
+export type AgentInterest = {
+  id: number;
+  created_at: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  area: string | null;
+  message: string | null;
+  source_page: string | null;
+};
+
+export async function loadAgentInterest(): Promise<AgentInterest[]> {
+  const { data, error } = await supabase
+    .from("interest")
+    .select("id, created_at, name, email, phone, area, message, source_page")
+    .eq("role", "agent")
+    .order("created_at", { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  return (data as AgentInterest[]) || [];
+}
+
 /** Does this agent do this task, and cover the job's place? */
 export function fit(agent: Agent, b: Booking) {
   const doesTask = agent.agent_tasks.some((t) => t.task_id === b.task_id && t.approval_status === "approved");

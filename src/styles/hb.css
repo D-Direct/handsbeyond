@@ -817,3 +817,11 @@ html, .hb { overflow-x: clip; }
     box-shadow: var(--shadow); }
 .hb .mobile-menu.signed-in.show { display: grid; gap: 14px; }
 }
+
+/* Agent recruitment form (/apply/) */
+.hb .apply-form { display: flex; flex-direction: column; gap: 16px; padding: clamp(20px, 4vw, 32px); }
+.hb .apply-form input, .hb .apply-form textarea { font-size: 1rem; }
+.hb .apply-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 0.86rem; color: var(--muted); }
+.hb .apply-consent input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--green); }
+.hb .apply-consent a { color: var(--green); text-decoration: underline; }
+.hb .apply-form .btn { width: 100%; justify-content: center; }
