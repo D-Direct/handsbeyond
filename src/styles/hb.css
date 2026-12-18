@@ -791,6 +791,18 @@ html, .hb { overflow-x: clip; }
 .hb .job-receipts li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
 .hb .job-receipts li:first-child { border-top: 0; }
 .hb .job-receipts a { color: var(--green); text-decoration: underline; }
+/* WhatsApp opt-in (WhatsAppOptIn.tsx) */
+.hb .wa-optin { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--green-tint); }
+.hb .wa-optin label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.hb .wa-optin input { margin-top: 3px; accent-color: var(--green); }
+.hb .wa-optin .fp-sub, .hb .wa-optin .fp-err { margin: 6px 0 0; }
+
+/* Job chat (JobChat.tsx) */
+.hb .job-chat { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
+.hb .job-chat li { align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: 14px; background: var(--ivory); border: 1px solid var(--line); }
+.hb .job-chat li.me { align-self: flex-end; background: var(--green); border-color: var(--green); color: var(--white); }
+.hb .job-chat-who { display: block; font-size: 12px; opacity: .75; margin-bottom: 2px; }
+.hb .job-chat-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .hb .job-stars { font-size: 1.4rem; color: var(--gold); letter-spacing: 2px; }
 .hb .job-stars span { color: var(--line); }
 .hb .job-rate { display: flex; gap: 4px; }

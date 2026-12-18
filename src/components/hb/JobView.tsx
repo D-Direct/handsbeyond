@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { site } from "@/config/site";
 import { db } from "@/lib/supabase";
 import { useAuth } from "@/lib/useAuth";
+import { JobChat } from "./JobChat";
 
 /**
  * The customer's view of one request (/account/job/?id=…): where it is,
@@ -428,6 +429,8 @@ export function JobView() {
               {job.review.comment && <p className="job-quote">&ldquo;{job.review.comment}&rdquo;</p>}
             </section>
           )}
+
+          <JobChat bookingId={b.id} open={!["closed", "cancelled"].includes(b.status)} />
 
           <p className="acct-small job-help">
             Need help with this request? Email <a href={`mailto:${site.email}?subject=${encodeURIComponent(`Request ${b.reference}`)}`}>{site.email}</a> and mention {b.reference}.

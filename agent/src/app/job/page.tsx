@@ -10,6 +10,7 @@ import { useJob } from "@/lib/job";
 import { uploadFile, getLocation } from "@/lib/files";
 import { money, when, time, timeLeft, distanceM } from "@/lib/format";
 import { Icon } from "@/components/Icon";
+import { JobChat } from "@/components/JobChat";
 import { Button, ButtonLink, Card, Loading, Notice, Row, Screen, TextArea, useGuard, useQueryParam } from "@/components/ui";
 
 export default function JobPage() {
@@ -291,6 +292,8 @@ export default function JobPage() {
           )}
         </>
       )}
+
+      {(confirmed || onWay || working) && <JobChat bookingId={id} />}
 
       {working && (
         <>
