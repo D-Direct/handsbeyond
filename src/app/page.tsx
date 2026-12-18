@@ -25,21 +25,30 @@ const guarantees = [
   ["🔒", "Payment held until confirmed", "You pay upfront to lock the booking, but the agent is paid only after you confirm completion or 48 hours pass with no issue."],
 ];
 
+/** Hero photos, in the order they show. */
+const heroSlides = ["cleaning", "caregiver", "delivery"];
+
 export default function Home() {
   return (
     <div className="hb" id="home">
       {/* Hero */}
       <section className="hero">
         <div className="hero-photo" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static site: plain responsive image */}
-          <img
-            src="/images/hero-cleaning.webp"
-            srcSet="/images/hero-cleaning-960.webp 960w, /images/hero-cleaning.webp 1536w, /images/hero-cleaning-full.webp 1672w"
-            sizes="(max-width: 960px) 100vw, 62vw"
-            alt=""
-            fetchPriority="high"
-            loading="eager"
-          />
+          {/* Slow crossfade between three photos (CSS only, in hb.css). The first loads first; motion stops for reduced-motion users. */}
+          {heroSlides.map((name, i) => (
+            // eslint-disable-next-line @next/next/no-img-element -- static site: plain responsive image
+            <img
+              key={name}
+              className={`hero-slide hero-slide-${i + 1}`}
+              src={`/images/hero-${name}.webp`}
+              srcSet={`/images/hero-${name}-960.webp 960w, /images/hero-${name}.webp 1536w, /images/hero-${name}-full.webp 1672w`}
+              sizes="(max-width: 960px) 100vw, 62vw"
+              alt=""
+              fetchPriority={i === 0 ? "high" : "low"}
+              loading={i === 0 ? "eager" : "lazy"}
+              decoding="async"
+            />
+          ))}
         </div>
         <div className="container hero-grid">
           <div>
