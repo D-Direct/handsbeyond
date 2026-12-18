@@ -9,7 +9,7 @@ create table if not exists public.interest (
   created_at  timestamptz not null default now(),
   role        text not null default 'customer' check (role in ('customer', 'agent')),
   name        text not null check (char_length(name) between 1 and 200),
-  email       text not null check (char_length(email) between 3 and 320),
+  email       text check (char_length(email) between 3 and 320),
   phone       text check (char_length(phone) <= 50),
   country     text check (char_length(country) <= 100),
   area        text check (char_length(area) <= 200),
@@ -39,3 +39,7 @@ create policy "Staff read interest"
 revoke all on public.interest from anon, authenticated;
 grant insert on public.interest to anon, authenticated;
 grant select on public.interest to authenticated;
+
+-- December 2026: email is optional (the /apply/ agent sign-up link asks for a
+-- WhatsApp number; many applicants have no email). Applied to the live database.
+alter table public.interest alter column email drop not null;

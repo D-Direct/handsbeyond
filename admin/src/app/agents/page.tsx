@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Tag, btnBase, btnKinds } from "@/components/ui";
-import { loadAgents, setAgentStatus, setAgentTask } from "@/lib/data";
+import { loadAgentInterest, loadAgents, setAgentStatus, setAgentTask, type AgentInterest } from "@/lib/data";
 import { dateTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { errorText } from "@/lib/supabase";
@@ -30,12 +30,15 @@ export default function AgentsPage() {
 function Agents() {
   const { profile } = useSession();
   const [agents, setAgents] = useState<Agent[] | null>(null);
+  const [interest, setInterest] = useState<AgentInterest[]>([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      setAgents(await loadAgents());
+      const [a, i] = await Promise.all([loadAgents(), loadAgentInterest()]);
+      setAgents(a);
+      setInterest(i);
       setErr("");
     } catch (e) {
       setErr(errorText(e));
@@ -128,6 +131,33 @@ function Agents() {
                   <Button kind="secondary" busy={busy === a.id + "under_review"} onClick={() => run(a.id + "under_review", () => setAgentStatus(a.id, "under_review", me))}>Review again</Button>
                 )}
               </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      <div className="mt-4">
+        <h2 className="font-serif text-2xl text-forest">Interested in joining</h2>
+        <p className="text-sm text-muted">
+          People who left their details on the website (the agent sign-up link or the home page form) but have not made an agent account yet.
+          Contact them on WhatsApp.
+        </p>
+      </div>
+      {interest.length === 0 && <Card className="text-sm text-muted">Nobody yet.</Card>}
+      <div className="grid gap-3 md:grid-cols-2">
+        {interest.map((p) => {
+          const wa = (p.phone || "").replace(/[^\d+]/g, "").replace(/^0/, "+94").replace(/^\+/, "");
+          return (
+            <Card key={p.id} className="flex flex-col gap-1.5">
+              <div className="text-lg font-bold">{p.name}</div>
+              <div className="text-sm">
+                {p.phone && (wa ? <a className="underline" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">{p.phone}</a> : p.phone)}
+                {p.phone && p.email ? " · " : ""}
+                {p.email}
+              </div>
+              {p.area && <div className="text-sm"><span className="text-muted">Area: </span>{p.area}</div>}
+              {p.message && <div className="whitespace-pre-wrap text-sm"><span className="text-muted">About: </span>{p.message}</div>}
+              <div className="text-xs text-muted">Sent {dateTime(p.created_at)}{p.source_page ? ` · from ${p.source_page}` : ""}</div>
             </Card>
           );
         })}
