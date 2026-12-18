@@ -57,9 +57,11 @@ const toParty = ({ receiving_party_places, ...p }: PartyRow): ReceivingParty => 
 const toPlace = (p: Place & { landmarks: string | null }): Place => ({ ...p, lat: Number(p.lat), lng: Number(p.lng), landmarks: p.landmarks ?? undefined });
 
 async function loadFromDb(customerId: string) {
+  // Always filter by the customer: the team (admin) logins may read everyone's
+  // rows in the database, but on the website they only see their own.
   const [pr, pl] = await Promise.all([
-    db().from("receiving_parties").select(PARTY_COLS).is("archived_at", null).order("created_at"),
-    db().from("places").select(PLACE_COLS).is("archived_at", null).order("created_at"),
+    db().from("receiving_parties").select(PARTY_COLS).eq("customer_id", customerId).is("archived_at", null).order("created_at"),
+    db().from("places").select(PLACE_COLS).eq("customer_id", customerId).is("archived_at", null).order("created_at"),
   ]);
   const places = ((pl.data ?? []) as (Place & { landmarks: string | null })[]).map(toPlace);
   const live = new Set(places.map((x) => x.id));
