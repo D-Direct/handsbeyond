@@ -30,7 +30,7 @@ export function ReportModal() {
         <div className="modal-box">
           <div className="modal-head">
             <div>
-              <span className="badge-verified">✓ Confirmed &amp; payment released</span>
+              <span className="badge-verified">✓ Visit confirmed by family</span>
               <h3 style={{ margin: "6px 0 0", fontFamily: "var(--serif)", fontSize: "1.5rem" }}>Sample Visit Report #HB-1042</h3>
             </div>
             <button className="close-modal" type="button" aria-label="Close" onClick={() => setOpen(false)}>
@@ -38,7 +38,7 @@ export function ReportModal() {
             </button>
           </div>
           <p className="muted" style={{ fontSize: "0.86rem", marginBottom: 12 }}>
-            <strong>Task:</strong> Monthly Parent Check-In &amp; Garden Inspection · <strong>Location:</strong> Kandy · <strong>Agent:</strong> Nimal J. (Door Code #4829 verified at 10:32 AM)
+            <strong>Task:</strong> Monthly Parent Check-In &amp; Garden Inspection · <strong>Location:</strong> Kandy · <strong>Agent:</strong> Nimal J. (arrived 10:32 AM)
           </p>
           <div className="report-photos">
             <div className="report-photo">
@@ -53,8 +53,8 @@ export function ReportModal() {
             </div>
           </div>
           <ul className="preview-list" style={{ margin: "12px 0 18px" }}>
-            <li>Verified door code #4829 with Mrs. Perera; both parents in good spirits.</li>
-            <li>Collected the 30-day prescription from the pharmacy (receipt attached).</li>
+            <li>Checked in with Mrs. Perera; both parents in good spirits.</li>
+            <li>Collected the 30-day prescription from the pharmacy.</li>
             <li>Cleared rainwater gutters ahead of afternoon rain and tested front porch light.</li>
           </ul>
           <button className="btn btn-primary" style={{ width: "100%" }} type="button" onClick={() => setOpen(false)}>
