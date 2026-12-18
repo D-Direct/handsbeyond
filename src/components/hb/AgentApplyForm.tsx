@@ -33,7 +33,7 @@ export function AgentApplyForm() {
           role: "agent",
           name: who,
           phone: String(f.get("phone") || "").trim(),
-          email: String(f.get("email") || "").trim(),
+          email: String(f.get("email") || "").trim() || null,
           country: "Sri Lanka",
           area: String(f.get("area") || "").trim(),
           message: String(f.get("about") || "").trim() || null,
@@ -74,8 +74,8 @@ export function AgentApplyForm() {
         <input id="ap-area" name="area" required maxLength={200} placeholder="e.g., Kandy, Galle, Negombo" />
       </div>
       <div className="field">
-        <label htmlFor="ap-email">Email</label>
-        <input id="ap-email" name="email" type="email" required maxLength={320} autoComplete="email" placeholder="you@example.com" />
+        <label htmlFor="ap-email">Email (optional)</label>
+        <input id="ap-email" name="email" type="email" maxLength={320} autoComplete="email" placeholder="you@example.com" />
       </div>
       <div className="field">
         <label htmlFor="ap-about">Tell us about yourself (optional)</label>
