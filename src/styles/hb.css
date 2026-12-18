@@ -708,7 +708,13 @@ html, .hb { overflow-x: clip; }
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.55) 22%, #000 46%), linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
   mask-composite: intersect; }
-.hb .hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 72% 30%; display: block; }
+.hb .hero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 30%; display: block; }
+/* Hero photo crossfade: photo 1 sits underneath; 2 and 3 fade in over it in turn (8s each, 24s loop) */
+.hb .hero-photo .hero-slide-2 { opacity: 0; object-position: 70% 35%; animation: hb-hero-slide-2 24s ease-in-out infinite; }
+.hb .hero-photo .hero-slide-3 { opacity: 0; object-position: 70% 35%; animation: hb-hero-slide-3 24s ease-in-out infinite; }
+@keyframes hb-hero-slide-2 { 0%, 27% { opacity: 0; } 33.3%, 66.7% { opacity: 1; } 70%, 100% { opacity: 0; } }
+@keyframes hb-hero-slide-3 { 0%, 60% { opacity: 0; } 66.7%, 93.3% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hb .hero-photo .hero-slide-2, .hb .hero-photo .hero-slide-3 { animation: none; } }
 @media (min-width: 961px) {
 .hb .hero-grid { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); }
 .hb .hero-badges { width: max-content; max-width: 62vw; }
