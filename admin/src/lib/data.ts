@@ -170,3 +170,35 @@ export async function deleteUser(id: string) {
   const { error } = await supabase.rpc("admin_delete_user", { p_user: id });
   if (error) throw error;
 }
+
+// ---------------------------------------------------------------------------
+// Areas (districts and towns). Admin only: the public website no longer lists
+// them. Coverage status: not_covered | coming_soon | live.
+// ---------------------------------------------------------------------------
+
+export type CoverageStatus = "not_covered" | "coming_soon" | "live";
+export type District = { id: number; name_en: string; province: string; sort_order: number };
+export type Town = { id: number; district_id: number; name_en: string; coverage_status: CoverageStatus };
+export type AgentArea = { agent_id: string; district_id: number; town_id: number | null; agents: { full_name: string; status: string } | null };
+
+export async function loadAreas(): Promise<{ districts: District[]; towns: Town[]; agentAreas: AgentArea[] }> {
+  const [d, t, a] = await Promise.all([
+    supabase.from("districts").select("id, name_en, province, sort_order").order("sort_order").order("name_en"),
+    supabase.from("towns").select("id, district_id, name_en, coverage_status").order("name_en"),
+    supabase.from("agent_areas").select("agent_id, district_id, town_id, agents ( full_name, status )"),
+  ]);
+  if (d.error) throw d.error;
+  if (t.error) throw t.error;
+  if (a.error) throw a.error;
+  return { districts: (d.data as District[]) || [], towns: (t.data as Town[]) || [], agentAreas: (a.data as unknown as AgentArea[]) || [] };
+}
+
+export async function setTownStatus(id: number, coverage_status: CoverageStatus) {
+  const { error } = await supabase.from("towns").update({ coverage_status }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function addTown(district_id: number, name_en: string, coverage_status: CoverageStatus) {
+  const { error } = await supabase.from("towns").insert({ district_id, name_en, coverage_status });
+  if (error) throw error;
+}

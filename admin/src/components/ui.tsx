@@ -82,6 +82,7 @@ function TopBar() {
     { href: "/agents/", label: "Agents" },
     { href: "/users/", label: "Users" },
     { href: "/tasks/", label: "Tasks" },
+    { href: "/areas/", label: "Areas" },
   ];
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-forest text-white">
