@@ -4,11 +4,11 @@ import { useState } from "react";
 
 /** SAMPLE prices: set to 0 until the team confirms them. */
 const currencies = [
+  ["lkr", "LKR (Rs.)"],
   ["usd", "USD ($)"],
   ["sgd", "SGD (S$)"],
   ["gbp", "GBP (£)"],
   ["aud", "AUD (A$)"],
-  ["lkr", "LKR (Rs.)"],
 ] as const;
 type Currency = (typeof currencies)[number][0];
 
@@ -45,7 +45,7 @@ const plans: {
 ];
 
 export function PriceCards() {
-  const [cur, setCur] = useState<Currency>("usd");
+  const [cur, setCur] = useState<Currency>("lkr");
   return (
     <>
       <div className="currency-bar">

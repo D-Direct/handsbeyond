@@ -66,11 +66,11 @@ function DetailsForm({ initial, onDone, submitLabel }: { initial: Partial<Custom
       </div>
       <div className="field">
         <label htmlFor="phone">WhatsApp number</label>
-        <input id="phone" name="phone" type="tel" defaultValue={initial.phone ?? ""} autoComplete="tel" required placeholder="+65 / +44 / +61 / +1" />
+        <input id="phone" name="phone" type="tel" defaultValue={initial.phone ?? ""} autoComplete="tel" required placeholder="+94 / +65 / +44 / +971" />
       </div>
       <div className="field">
-        <label htmlFor="country">Where you live now</label>
-        <input id="country" name="country" defaultValue={initial.country ?? ""} autoComplete="country-name" placeholder="e.g., Singapore" />
+        <label htmlFor="country">Country you live in</label>
+        <input id="country" name="country" defaultValue={initial.country ?? ""} autoComplete="country-name" placeholder="e.g., Sri Lanka, Singapore, UK" />
       </div>
       {err && (
         <p className="field full fp-err" role="alert">
@@ -147,8 +147,8 @@ function FinishSetup({ user }: { user: User }) {
         <legend>What would you like to do?</legend>
         <label className={!agent ? "on" : ""}>
           <input type="radio" name="kind" value="customer" checked={!agent} onChange={() => setKind("customer")} />
-          <strong>I need help for my family</strong>
-          <span>Book visits and errands for loved ones and places in Sri Lanka.</span>
+          <strong>I need help</strong>
+          <span>Book visits, errands and help at home in Sri Lanka, for yourself, your family or your property.</span>
         </label>
         <label className={agent ? "on" : ""}>
           <input type="radio" name="kind" value="agent" checked={agent} onChange={() => setKind("agent")} />
@@ -163,12 +163,12 @@ function FinishSetup({ user }: { user: User }) {
         </div>
         <div className={agent ? "field full" : "field"}>
           <label htmlFor="phone">WhatsApp number</label>
-          <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder={agent ? "e.g., +94 77 123 4567" : "+65 / +44 / +61 / +1"} />
+          <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder={agent ? "e.g., +94 77 123 4567" : "+94 / +65 / +44 / +971"} />
         </div>
         {!agent && (
           <div className="field">
-            <label htmlFor="country">Where you live now</label>
-            <input id="country" name="country" autoComplete="country-name" placeholder="e.g., Singapore" />
+            <label htmlFor="country">Country you live in</label>
+            <input id="country" name="country" autoComplete="country-name" placeholder="e.g., Sri Lanka, Singapore, UK" />
           </div>
         )}
         <div className="field full">
