@@ -2,7 +2,7 @@ import { supabase } from "./supabase";
 import type { Agent, Booking, ServicePartner } from "./types";
 
 const BOOKING_FIELDS = `
-  id, reference, status, scheduled_start, scheduled_end, is_urgent, notes, scope, agent_id, task_id, created_at, cancelled_reason,
+  id, reference, status, scheduled_start, scheduled_end, is_urgent, notes, scope, agent_id, task_id, created_at, cancelled_reason, follow_up_status, follow_up_note,
   tasks ( id, name_en, offer_reply_minutes ),
   customers ( full_name, email, phone, country ),
   receiving_parties ( full_name, relationship, phone, preferred_language, notes ),
@@ -143,6 +143,34 @@ export async function withdrawOffer(b: Booking, offerId: string) {
     const { error: e2 } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "requested", p_reason: "Offer taken back by admin" });
     if (e2) throw e2;
   }
+}
+
+/**
+ * "Not available yet": no agent or partner covers this town and task. The
+ * request is kept as an Opportunity for the team to follow up personally,
+ * and the customer is told (no_agent_found message).
+ */
+export async function markNotAvailable(b: Booking, note: string) {
+  const waiting = b.booking_offers.filter((o) => o.response === "waiting").map((o) => o.id);
+  if (waiting.length) {
+    const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).in("id", waiting);
+    if (error) throw error;
+  }
+  const { error } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "no_agent_found", p_reason: note || "Not available yet in this area" });
+  if (error) throw error;
+}
+
+/** Saves the team's follow-up on an Opportunity. */
+export async function saveFollowUp(id: string, follow_up_status: string, follow_up_note: string) {
+  const { error } = await supabase.from("bookings").update({ follow_up_status, follow_up_note: follow_up_note || null }).eq("id", id);
+  if (error) throw error;
+}
+
+/** An Opportunity we can now serve: back to "needs an agent". */
+export async function reopenOpportunity(b: Booking) {
+  const { error } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "requested", p_reason: "Agent now available: reopened by admin" });
+  if (error) throw error;
+  await saveFollowUp(b.id, "served_later", b.follow_up_note || "");
 }
 
 export async function cancelJob(b: Booking, reason: string) {

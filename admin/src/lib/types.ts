@@ -31,6 +31,9 @@ export type Booking = {
   task_id: number;
   created_at: string;
   cancelled_reason: string | null;
+  /** Follow-up of a "Not available yet" request (Opportunity). */
+  follow_up_status: FollowUp | null;
+  follow_up_note: string | null;
   tasks: { id: number; name_en: string; offer_reply_minutes: number | null } | null;
   customers: { full_name: string; email: string | null; phone: string | null; country: string | null } | null;
   receiving_parties: { full_name: string; relationship: string | null; phone: string; preferred_language: string; notes: string | null } | null;
@@ -86,3 +89,5 @@ export type ServicePartner = {
   created_at: string;
   service_partner_bank: { bank_name: string | null; branch: string | null; account_name: string | null; account_number: string | null } | null;
 };
+
+export type FollowUp = "open" | "contacted" | "served_later" | "not_possible";

@@ -62,7 +62,9 @@ export function stage(b: Booking): Stage {
     case "closed": return { label: "Closed", tone: "grey", needsAction: false };
     case "disputed": return { label: "Customer raised an issue", tone: "red", needsAction: true };
     case "cancelled": return { label: "Cancelled", tone: "grey", needsAction: false };
-    case "no_agent_found": return { label: "No agent found", tone: "grey", needsAction: false };
+    case "no_agent_found": return b.follow_up_status === "open" || !b.follow_up_status
+      ? { label: "Opportunity: follow up", tone: "sand", needsAction: false }
+      : { label: "Opportunity", tone: "grey", needsAction: false };
   }
 }
 

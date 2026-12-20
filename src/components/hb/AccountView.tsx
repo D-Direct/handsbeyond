@@ -33,7 +33,7 @@ const statusLabel: Record<string, string> = {
   closed: "Closed",
   disputed: "Under review",
   cancelled: "Cancelled",
-  no_agent_found: "No agent found",
+  no_agent_found: "Not available yet",
 };
 
 const when = (iso: string) =>

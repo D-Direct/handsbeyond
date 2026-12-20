@@ -2,18 +2,26 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Row, Tag, inputCls, useQueryParam } from "@/components/ui";
-import { assignJob, assignJobToPartner, canGetJobs, cancelJob, fit, loadAgents, loadBookings, withdrawOffer } from "@/lib/data";
+import { assignJob, assignJobToPartner, canGetJobs, cancelJob, fit, loadAgents, loadBookings, markNotAvailable, reopenOpportunity, saveFollowUp, withdrawOffer } from "@/lib/data";
 import { ago, canAssign, dateTime, km, mapLink, money, offerWords, stage, whatsapp } from "@/lib/format";
 import { errorText } from "@/lib/supabase";
-import type { Agent, Booking } from "@/lib/types";
+import type { Agent, Booking, FollowUp } from "@/lib/types";
 
-type Filter = "action" | "waiting" | "upcoming" | "finished" | "cancelled" | "all";
+const FOLLOW_UP: Record<FollowUp, string> = {
+  open: "To follow up",
+  contacted: "Contacted",
+  served_later: "Served later",
+  not_possible: "Not possible",
+};
+
+type Filter = "action" | "waiting" | "upcoming" | "finished" | "opportunities" | "cancelled" | "all";
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "action", label: "Needs action" },
   { id: "waiting", label: "Waiting for agent" },
   { id: "upcoming", label: "Confirmed" },
   { id: "finished", label: "Finished" },
+  { id: "opportunities", label: "Opportunities" },
   { id: "cancelled", label: "Cancelled" },
   { id: "all", label: "All" },
 ];
@@ -25,7 +33,8 @@ function inFilter(b: Booking, f: Filter) {
     case "waiting": return b.status === "offered" && !st.needsAction;
     case "upcoming": return ["confirmed", "on_the_way", "in_progress"].includes(b.status);
     case "finished": return ["done", "closed"].includes(b.status);
-    case "cancelled": return ["cancelled", "no_agent_found"].includes(b.status);
+    case "opportunities": return b.status === "no_agent_found";
+    case "cancelled": return b.status === "cancelled";
     case "all": return true;
   }
 }
@@ -206,6 +215,10 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
     return [...m.values()].sort((x, y) => y.matching - x.matching || x.name.localeCompare(y.name));
   }, [agents, b]);
   const [company, setCompany] = useState("");
+  const [naOpen, setNaOpen] = useState(false);
+  const [naNote, setNaNote] = useState("");
+  const [fuStatus, setFuStatus] = useState<FollowUp>(b.follow_up_status ?? "open");
+  const [fuNote, setFuNote] = useState(b.follow_up_note ?? "");
   const pickedCompany = companies.find((c) => c.id === company);
 
   return (
@@ -337,6 +350,48 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
             {pickedCompany ? (pickedCompany.managers.length ? `Send job to ${pickedCompany.name}` : `${pickedCompany.name} has no manager yet`) : "Pick a company above"}
           </Button>
           <p className="text-xs text-muted">The company&apos;s manager accepts or declines in the agent app and chooses which of their staff does the job. The customer only sees that staff member.</p>
+        </div>
+      )}
+
+      {canAssign(b) && (
+        naOpen ? (
+          <div className="flex flex-col gap-2 rounded-2xl border border-sandline bg-sand p-3">
+            <p className="text-sm text-bark">
+              <b>Not available yet?</b> The request is kept as an Opportunity and the customer is told we&apos;ll contact them personally.
+              Use this when no agent or Service Partner covers this town and task.
+            </p>
+            <input className={inputCls} value={naNote} onChange={(e) => setNaNote(e.target.value)} placeholder="Note for the team (optional), e.g. No agent in Galle yet" />
+            <div className="flex gap-2">
+              <Button busy={busy === "na"} onClick={() => run("na", async () => { await markNotAvailable(b, naNote); setNaOpen(false); }, "Saved as an Opportunity. The customer has been told we'll contact them.")}>
+                Save as Opportunity
+              </Button>
+              <Button kind="plain" onClick={() => setNaOpen(false)}>Back</Button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="self-start text-sm font-semibold text-bark underline" onClick={() => setNaOpen(true)}>Not available yet in this area…</button>
+        )
+      )}
+
+      {b.status === "no_agent_found" && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-sandline bg-sand p-3">
+          <h3 className="text-sm font-bold">Opportunity: follow up personally</h3>
+          <p className="text-xs text-bark">The customer was told we don&apos;t have an agent for this yet and that someone will contact them.</p>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(FOLLOW_UP) as FollowUp[]).map((k) => (
+              <button key={k} type="button" aria-pressed={fuStatus === k} onClick={() => setFuStatus(k)}
+                className={`min-h-9 rounded-full border px-3 text-sm ${fuStatus === k ? "border-pine bg-pine font-semibold text-white" : "border-edge bg-white"}`}>
+                {FOLLOW_UP[k]}
+              </button>
+            ))}
+          </div>
+          <textarea className={`${inputCls} h-auto py-2`} rows={2} value={fuNote} onChange={(e) => setFuNote(e.target.value)} placeholder="Follow-up notes, e.g. Called on 21 Dec, will try again when we have an agent in Galle" />
+          <div className="flex flex-wrap gap-2">
+            <Button busy={busy === "fu"} onClick={() => run("fu", () => saveFollowUp(b.id, fuStatus, fuNote), "Follow-up saved.")}>Save follow-up</Button>
+            <Button kind="secondary" busy={busy === "reopen"} onClick={() => run("reopen", () => reopenOpportunity(b), "Reopened. The job now needs an agent; send it from here.")}>
+              We can do it now: find an agent
+            </Button>
+          </div>
         </div>
       )}
 

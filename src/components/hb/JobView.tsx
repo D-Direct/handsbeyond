@@ -77,7 +77,7 @@ const statusText: Record<Status, [string, string]> = {
   closed: ["Closed", "This request is complete. Thank you."],
   disputed: ["Under review", "Our team is looking into what you told us and will be in touch."],
   cancelled: ["Cancelled", "This request was cancelled."],
-  no_agent_found: ["No agent found", "We couldn't find an agent this time. Our team will contact you."],
+  no_agent_found: ["Not available yet", "Thank you for your request. We don't have an agent for this task in your area just yet, but we've saved your request and someone from our team will contact you personally."],
 };
 
 const steps = ["Requested", "Agent assigned", "On the way", "Done"];
