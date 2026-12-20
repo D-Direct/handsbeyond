@@ -33,6 +33,7 @@ export default function Profile() {
     { href: "/join/tasks/", label: "editTasks", icon: "jobs" },
     { href: "/join/areas/", label: "editAreas", icon: "pin" },
     { href: "/join/documents/", label: "editDocs", icon: "doc" },
+    ...(agent.partner_role === "manager" ? [{ href: "/team/", label: "myCompany" as TKey, icon: "user" as IconName }] : []),
   ];
 
   return (

@@ -15,6 +15,18 @@ export type Agent = {
   partner_id: string | null; partner_role: "staff" | "manager" | null;
 };
 
+/** A member of my company's team (partner_team()). */
+export type TeamMember = {
+  agent_id: string; full_name: string; phone: string; partner_role: "staff" | "manager";
+  status: AgentStatus; available: boolean; is_me: boolean; open_jobs: number;
+};
+
+/** A job of my company (partner_jobs()). */
+export type CompanyJob = {
+  booking_id: string; reference: string; status: BookingStatus; task_name_en: string; task_name_si: string | null;
+  scheduled_start: string; town_name: string | null; district_name: string | null; agent_id: string | null; agent_name: string | null;
+};
+
 /**
  * Can this agent use the job screens? Independent agents need admin approval.
  * Service Partner staff are screened by their company, so they can work

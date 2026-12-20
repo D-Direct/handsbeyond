@@ -11,6 +11,7 @@ import { uploadFile, getLocation } from "@/lib/files";
 import { money, when, time, timeLeft, distanceM } from "@/lib/format";
 import { Icon } from "@/components/Icon";
 import { Button, ButtonLink, Card, Loading, Notice, Row, Screen, TextArea, useGuard, useQueryParam } from "@/components/ui";
+import type { TeamMember } from "@/lib/types";
 
 export default function JobPage() {
   const ok = useGuard("approved");
@@ -27,6 +28,14 @@ export default function JobPage() {
   const [reason, setReason] = useState("");
   const [sosOpen, setSosOpen] = useState(false);
   const [, setTick] = useState(0);
+  // Company managers pick which of their staff goes before accepting.
+  const isManager = agent?.partner_role === "manager";
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [staff, setStaff] = useState("");
+  useEffect(() => {
+    if (!ok || !isManager) return;
+    supabase.rpc("partner_team").then(({ data }) => setTeam((data as TeamMember[]) || []));
+  }, [ok, isManager]);
 
   // Re-draw every 30 s so countdowns stay current.
   useEffect(() => {
@@ -120,9 +129,28 @@ export default function JobPage() {
             </>
           ) : (
             <>
-              <Button busy={busy === "accept"} onClick={() => run("accept", async () => supabase.rpc("agent_reply_offer", { p_offer: job!.offer_id, p_response: "accepted" }))}>
-                {t("accept")}
-              </Button>
+              {isManager ? (
+                <>
+                  <label htmlFor="staff" className="text-sm font-semibold">{t("whoGoes")}</label>
+                  <select id="staff" value={staff} onChange={(e) => setStaff(e.target.value)}
+                    className="min-h-12 w-full rounded-xl border border-edge bg-white px-3 text-base">
+                    <option value="">{t("pickPerson")}</option>
+                    {team.map((m) => (
+                      <option key={m.agent_id} value={m.agent_id}>
+                        {m.full_name}{m.is_me ? ` (${t("me")})` : ""} · {t("activeJobs", { n: m.open_jobs })}
+                      </option>
+                    ))}
+                  </select>
+                  <Button disabled={!staff} busy={busy === "accept"}
+                    onClick={() => run("accept", async () => supabase.rpc("partner_accept_offer", { p_offer: job!.offer_id, p_staff: staff }), () => router.push("/team/"))}>
+                    {staff ? t("acceptSendTo", { name: team.find((m) => m.agent_id === staff)?.full_name ?? "" }) : t("acceptPickFirst")}
+                  </Button>
+                </>
+              ) : (
+                <Button busy={busy === "accept"} onClick={() => run("accept", async () => supabase.rpc("agent_reply_offer", { p_offer: job!.offer_id, p_response: "accepted" }))}>
+                  {t("accept")}
+                </Button>
+              )}
               <div className="grid grid-cols-2 gap-2.5">
                 <ButtonLink href={`/job/price/?id=${id}`} kind="secondary">{t("suggestPrice")}</ButtonLink>
                 <Button kind="danger" onClick={() => setConfirmDecline(true)}>{t("decline")}</Button>

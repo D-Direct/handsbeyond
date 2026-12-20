@@ -283,6 +283,23 @@ const en = {
   status_under_review: "Under review",
   status_approved: "Approved",
   status_paused: "Paused",
+  // Service Partner (company) managers
+  myCompany: "My company",
+  companyJobs: "Company jobs",
+  team: "Team",
+  whoGoes: "Who will do this job?",
+  pickPerson: "Pick a person",
+  me: "me",
+  managerWord: "Manager",
+  staffWord: "Staff",
+  acceptSendTo: "Accept and send to {name}",
+  acceptPickFirst: "Pick who goes, then accept",
+  assignedTo: "Assigned to",
+  moveTo: "Move to",
+  moved: "Job moved.",
+  noCompanyJobs: "No company jobs yet.",
+  activeJobs: "{n} active",
+  companyNote: "Jobs for your company. You can move a job to someone else until it starts.",
   status_removed: "Removed",
 };
 
@@ -290,6 +307,23 @@ type Dict = typeof en;
 export type TKey = keyof Dict;
 
 const si: Dict = {
+  // Service Partner (company) managers (draft Sinhala: please check)
+  myCompany: "මගේ සමාගම",
+  companyJobs: "සමාගමේ රැකියා",
+  team: "කණ්ඩායම",
+  whoGoes: "මෙම රැකියාව කරන්නේ කවුද?",
+  pickPerson: "කෙනෙකු තෝරන්න",
+  me: "මම",
+  managerWord: "කළමනාකරු",
+  staffWord: "කාර්ය මණ්ඩලය",
+  acceptSendTo: "පිළිගෙන {name} වෙත යවන්න",
+  acceptPickFirst: "යන්නේ කවුද කියා තෝරා පිළිගන්න",
+  assignedTo: "පවරා ඇත්තේ",
+  moveTo: "වෙත මාරු කරන්න",
+  moved: "රැකියාව මාරු කළා.",
+  noCompanyJobs: "තවම සමාගමේ රැකියා නැත.",
+  activeJobs: "සක්‍රිය {n}",
+  companyNote: "ඔබේ සමාගමේ රැකියා. රැකියාව ආරම්භ වන තුරු වෙනත් කෙනෙකුට මාරු කළ හැක.",
   appName: "නියෝජිත යෙදුම",
   tagline: "ඔබේ ප්‍රදේශයේ පවුල්වලට උදව් කර, සෑම කාර්යයකටම ආදායමක් ලබන්න.",
   chooseLanguage: "ඔබේ භාෂාව තෝරන්න",

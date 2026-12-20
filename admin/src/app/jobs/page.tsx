@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Row, Tag, inputCls, useQueryParam } from "@/components/ui";
-import { assignJob, canGetJobs, cancelJob, fit, loadAgents, loadBookings, withdrawOffer } from "@/lib/data";
+import { assignJob, assignJobToPartner, canGetJobs, cancelJob, fit, loadAgents, loadBookings, withdrawOffer } from "@/lib/data";
 import { ago, canAssign, dateTime, km, mapLink, money, offerWords, stage, whatsapp } from "@/lib/format";
 import { errorText } from "@/lib/supabase";
 import type { Agent, Booking } from "@/lib/types";
@@ -192,6 +192,22 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
 
   const picked = ranked.find((r) => r.a.id === pick);
 
+  // Service Partners that can take jobs: active companies with at least one manager.
+  const companies = useMemo(() => {
+    const m = new Map<string, { id: string; name: string; managers: Agent[]; staff: number; matching: number }>();
+    for (const a of agents.filter((x) => x.partner_id && canGetJobs(x))) {
+      const c = m.get(a.partner_id!) ?? { id: a.partner_id!, name: a.service_partners?.name || "Company", managers: [], staff: 0, matching: 0 };
+      c.staff += 1;
+      if (a.partner_role === "manager") c.managers.push(a);
+      const f = fit(a, b);
+      if (f.doesTask && f.coversArea) c.matching += 1;
+      m.set(c.id, c);
+    }
+    return [...m.values()].sort((x, y) => y.matching - x.matching || x.name.localeCompare(y.name));
+  }, [agents, b]);
+  const [company, setCompany] = useState("");
+  const pickedCompany = companies.find((c) => c.id === company);
+
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
@@ -295,6 +311,32 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
             {picked ? `Send job to ${picked.a.full_name}` : "Pick an agent above"}
           </Button>
           <p className="text-xs text-muted">The agent sees the job in their app and accepts or says no. If they say no, it comes back to “Needs action”.</p>
+        </div>
+      )}
+
+      {canAssign(b) && companies.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-sage bg-mint/60 p-3">
+          <h3 className="text-sm font-bold">Or send to a Service Partner</h3>
+          <div className="flex flex-col gap-1.5">
+            {companies.map((c) => (
+              <label key={c.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-white px-3 py-2 text-sm ${company === c.id ? "border-pine ring-2 ring-pine/20" : "border-line"}`}>
+                <input type="radio" name="company" value={c.id} checked={company === c.id} onChange={() => setCompany(c.id)} className="accent-pine" />
+                <span className="flex-1">
+                  <b>{c.name}</b>
+                  <span className="text-muted"> · {c.staff} staff · manager: {c.managers.map((x) => x.full_name).join(", ") || "none yet"}</span>
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    <Tag kind={c.matching ? "green" : "sand"}>{c.matching ? `${c.matching} staff do this task here` : "No staff set up for this task and area"}</Tag>
+                    {c.managers.some((x) => offeredTo.has(x.id)) && <Tag kind="sand">Already sent</Tag>}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <Button disabled={!pickedCompany || !pickedCompany.managers.length} busy={busy === "company"}
+            onClick={() => run("company", async () => { await assignJobToPartner(b, pickedCompany!.managers.map((x) => x.id)); setCompany(""); }, `Sent to ${pickedCompany?.name}. Their manager accepts it in the agent app and picks who goes.`)}>
+            {pickedCompany ? (pickedCompany.managers.length ? `Send job to ${pickedCompany.name}` : `${pickedCompany.name} has no manager yet`) : "Pick a company above"}
+          </Button>
+          <p className="text-xs text-muted">The company&apos;s manager accepts or declines in the agent app and chooses which of their staff does the job. The customer only sees that staff member.</p>
         </div>
       )}
 

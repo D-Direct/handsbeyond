@@ -106,6 +106,34 @@ export async function assignJob(b: Booking, agentId: string) {
   }
 }
 
+/**
+ * Sends the job to a Service Partner: the offer goes to each of the
+ * company's managers, who accept it in the agent app and pick which staff
+ * member goes (or decline it). The first manager to answer decides.
+ */
+export async function assignJobToPartner(b: Booking, managerIds: string[]) {
+  if (!managerIds.length) throw new Error("This company has no manager yet. Make one of its team a manager in Partners.");
+  const others = b.booking_offers.filter((o) => o.response === "waiting" && !managerIds.includes(o.agent_id)).map((o) => o.id);
+  if (others.length) {
+    const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).in("id", others);
+    if (error) throw error;
+  }
+  const mins = b.tasks?.offer_reply_minutes;
+  const replyBy = mins ? new Date(Date.now() + mins * 60000).toISOString() : null;
+  const { error } = await supabase.from("booking_offers").upsert(
+    managerIds.map((agentId) => ({
+      booking_id: b.id, agent_id: agentId, sent_at: new Date().toISOString(), reply_by: replyBy,
+      response: "waiting", responded_at: null, proposed_amount: null, reason: null,
+    })),
+    { onConflict: "booking_id,agent_id" },
+  );
+  if (error) throw error;
+  if (b.status !== "offered") {
+    const { error: e2 } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "offered", p_reason: "Sent to a Service Partner by admin" });
+    if (e2) throw e2;
+  }
+}
+
 /** Takes back a waiting offer; the job goes back to "Needs an agent". */
 export async function withdrawOffer(b: Booking, offerId: string) {
   const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).eq("id", offerId);
