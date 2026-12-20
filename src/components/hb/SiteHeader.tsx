@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ReportButton } from "./ReportButton";
+import { CurrencyPicker } from "@/components/Currency";
 import { useAuth } from "@/lib/useAuth";
 import { openOtherApp, otherAppRole } from "@/lib/otherApps";
 
@@ -69,6 +70,7 @@ export function SiteHeader() {
                 {l.label}
               </Link>
             ))}
+            <CurrencyPicker id="currency-top" />
             <Link className="nav-account" href={account.href}>
               {account.label}
             </Link>
@@ -100,6 +102,7 @@ export function SiteHeader() {
           <Link href={account.href} onClick={close}>
             {account.label}
           </Link>
+          <CurrencyPicker id="currency-mobile" className="currency-pick-mobile" />
           <Link className="btn btn-primary" href="/#services" onClick={close}>
             Request help ↗
           </Link>

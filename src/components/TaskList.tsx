@@ -3,6 +3,7 @@ import type { Group } from "@/data/services";
 import { priceTypeLabel } from "@/data/services";
 import { priceLabel } from "@/data/price";
 import { SoonBadge } from "./ComingSoon";
+import { PriceEstimate } from "./Currency";
 
 export function TaskList({ group }: { group: Group }) {
   return (
@@ -19,6 +20,7 @@ export function TaskList({ group }: { group: Group }) {
             </span>
             <span className="text-right">
               <span className="block font-semibold">{priceLabel(t)}</span>
+              {t.priceType !== "quote" && <PriceEstimate lkr={t.price} bare className="block text-xs text-muted" />}
               <span className="text-xs text-muted">{priceTypeLabel[t.priceType]} · sample</span>
             </span>
           </Link>

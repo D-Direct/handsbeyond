@@ -8,6 +8,7 @@ import type { User } from "@supabase/supabase-js";
 import { createCustomer, refreshCustomer, signOut, useAuth, type Customer } from "@/lib/useAuth";
 import { nextPath } from "@/lib/nextPath";
 import { goToOtherAppIfNeeded } from "@/lib/otherApps";
+import { CurrencyPicker } from "@/components/Currency";
 
 type Booking = {
   id: string;
@@ -340,6 +341,11 @@ export function AccountView() {
             <dd>{customer.phone || "—"}</dd>
             <dt>Lives in</dt>
             <dd>{customer.country || "—"}</dd>
+            <dt>Show prices in</dt>
+            <dd>
+              <CurrencyPicker id="currency-account" />{" "}
+              <span className="muted" style={{ fontSize: "0.85rem" }}>Prices are charged in LKR; other currencies show an estimate.</span>
+            </dd>
           </dl>
         )}
         <div className="fp-actions" style={{ justifyContent: "flex-start" }}>

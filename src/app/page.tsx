@@ -200,7 +200,7 @@ export default function Home() {
           <div className="section-head center">
             <div className="eyebrow">Transparent sample pricing</div>
             <h2>Know what to expect before you book.</h2>
-            <p className="lead">Sample prices will be confirmed before booking opens. Switch currency to view approximate equivalents.</p>
+            <p className="lead">Sample prices in Sri Lankan rupees (LKR), to be confirmed before booking opens. Pick your currency at the top of the page to see an estimate.</p>
           </div>
           <PriceCards />
           <p className="center muted" style={{ fontSize: "0.8rem", marginTop: 20 }}>
