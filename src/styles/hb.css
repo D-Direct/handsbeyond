@@ -902,3 +902,19 @@ html, .hb { overflow-x: clip; }
 .hb .price-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hb .currency-pick-inline select { font-size: 0.78rem; padding: 4px 6px; }
 .hb .meta-est { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.hb .nav-signin { white-space: nowrap; }
+/* Narrow laptops/tablets: the full menu bar no longer fits, so use the ☰ menu. */
+@media (min-width: 681px) and (max-width: 1149px) {
+.hb .nav .nav-links, .hb .nav .nav-actions { display: none; }
+.hb .nav .menu-toggle { display: block; }
+.hb .mobile-menu {
+    position: absolute;
+    top: 80px;
+    left: 0;
+    right: 0;
+    background: var(--paper);
+    padding: 18px 24px 24px;
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow); }
+.hb .mobile-menu.show { display: grid; gap: 14px; }
+}

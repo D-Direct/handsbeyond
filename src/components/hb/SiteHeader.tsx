@@ -73,7 +73,7 @@ export function SiteHeader() {
               </Link>
             ))}
             <LanguageSwitcher />
-            <Link className="nav-account" href={account.href}>
+            <Link className="btn btn-outline btn-sm nav-signin" href={account.href}>
               {account.label}
             </Link>
             {t.rich("components_hb_siteheader.007", {
