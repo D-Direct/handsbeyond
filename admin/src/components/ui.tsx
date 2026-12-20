@@ -80,6 +80,7 @@ function TopBar() {
   const items = [
     { href: "/jobs/", label: "Jobs" },
     { href: "/agents/", label: "Agents" },
+    { href: "/partners/", label: "Partners" },
     { href: "/users/", label: "Users" },
     { href: "/tasks/", label: "Tasks" },
     { href: "/areas/", label: "Areas" },

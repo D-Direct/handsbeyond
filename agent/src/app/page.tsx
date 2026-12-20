@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { isConfigured } from "@/lib/supabase";
 import { Loading, NotConfigured } from "@/components/ui";
+import { canWork } from "@/lib/types";
 
 /** Start page: sends the agent to the right screen. */
 export default function Home() {
@@ -14,7 +15,7 @@ export default function Home() {
     if (!ready || !isConfigured) return;
     if (!session) router.replace("/login/");
     else if (!agent) router.replace("/join/profile/");
-    else if (agent.status !== "approved") router.replace("/status/");
+    else if (!canWork(agent)) router.replace("/status/");
     else router.replace("/jobs/");
   }, [ready, session, agent, router]);
   if (!isConfigured) return <NotConfigured />;

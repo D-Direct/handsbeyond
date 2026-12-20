@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Row, Tag, inputCls, useQueryParam } from "@/components/ui";
-import { assignJob, cancelJob, fit, loadAgents, loadBookings, withdrawOffer } from "@/lib/data";
+import { assignJob, canGetJobs, cancelJob, fit, loadAgents, loadBookings, withdrawOffer } from "@/lib/data";
 import { ago, canAssign, dateTime, km, mapLink, money, offerWords, stage, whatsapp } from "@/lib/format";
 import { errorText } from "@/lib/supabase";
 import type { Agent, Booking } from "@/lib/types";
@@ -164,7 +164,7 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
 
   const ranked = useMemo(() => {
     return agents
-      .filter((a) => a.status === "approved")
+      .filter(canGetJobs)
       .map((a) => {
         const f = fit(a, b);
         const dist = km(a.home_lat, a.home_lng, place?.lat, place?.lng);
@@ -229,7 +229,7 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
           ) : <span className="text-muted">Not given</span>}
         </Row>
         {(b.scope || b.notes) && <Row k="Details">{[b.scope, b.notes].filter(Boolean).join(" · ")}</Row>}
-        {b.agents && <Row k="Agent"><b>{b.agents.full_name}</b> · <a className="text-pine underline" href={whatsapp(b.agents.phone)} target="_blank" rel="noreferrer">{b.agents.phone}</a></Row>}
+        {b.agents && <Row k="Agent"><b>{b.agents.full_name}</b>{b.service_partners && <span className="text-forest"> ({b.service_partners.name})</span>} · <a className="text-pine underline" href={whatsapp(b.agents.phone)} target="_blank" rel="noreferrer">{b.agents.phone}</a></Row>}
         {b.cancelled_reason && <Row k="Cancel reason">{b.cancelled_reason}</Row>}
       </div>
 
@@ -275,6 +275,7 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
                 <input type="radio" name="agent" value={r.a.id} checked={pick === r.a.id} onChange={() => setPick(r.a.id)} className="accent-pine" />
                 <span className="flex-1">
                   <b>{r.a.full_name}</b>
+                  {r.a.partner_id && <span className="text-forest"> · {r.a.service_partners?.name}</span>}
                   <span className="text-muted"> · {r.a.phone}{r.dist != null ? ` · ${r.dist} km from home` : ""}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
                     <Tag kind={r.doesTask ? "green" : "red"}>{r.doesTask ? "Does this task" : "Not this task"}</Tag>
@@ -287,7 +288,7 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
             ))}
           </div>
           <button type="button" className="self-start text-sm font-semibold text-pine underline" onClick={() => setShowAll(!showAll)}>
-            {showAll ? "Show only matching agents" : `Show all approved agents (${ranked.length})`}
+            {showAll ? "Show only matching agents" : `Show all agents who can take jobs (${ranked.length})`}
           </button>
           <Button disabled={!pick || offeredTo.has(pick)} busy={busy === "assign"}
             onClick={() => run("assign", async () => { await assignJob(b, pick); setPick(""); }, `Sent to ${picked?.a.full_name}. It is now in their agent app to accept.`)}>

@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { Agent, Booking } from "./types";
+import type { Agent, Booking, ServicePartner } from "./types";
 
 const BOOKING_FIELDS = `
   id, reference, status, scheduled_start, scheduled_end, is_urgent, notes, scope, agent_id, task_id, created_at, cancelled_reason,
@@ -8,6 +8,7 @@ const BOOKING_FIELDS = `
   receiving_parties ( full_name, relationship, phone, preferred_language, notes ),
   places ( label, address_line, lat, lng, landmarks, town_id, district_id, towns ( name_en, district_id ), districts ( name_en ) ),
   agents ( full_name, phone ),
+  service_partners ( name ),
   booking_offers ( id, agent_id, sent_at, reply_by, response, responded_at, proposed_amount, reason, agents ( full_name ) )
 `;
 
@@ -23,6 +24,7 @@ export async function loadBookings(): Promise<Booking[]> {
 
 const AGENT_FIELDS = `
   id, profile_id, full_name, phone, status, available, languages, home_lat, home_lng, rating_avg, rating_count, created_at,
+  partner_id, partner_role, service_partners ( name, status ),
   profiles!agents_profile_id_fkey ( email ),
   agent_tasks ( task_id, approval_status, tasks ( name_en ) ),
   agent_areas ( district_id, town_id, districts ( name_en ), towns ( name_en ) )
@@ -55,6 +57,17 @@ export async function loadAgentInterest(): Promise<AgentInterest[]> {
     .limit(500);
   if (error) throw error;
   return (data as AgentInterest[]) || [];
+}
+
+/**
+ * Can this agent be sent jobs? Independent agents need admin approval.
+ * Service Partner staff are screened by their company, so admin approval is
+ * optional for them (team decision, Dec 2026): any staff member who is not
+ * paused or removed, in an approved company, can be sent jobs.
+ */
+export function canGetJobs(a: Agent) {
+  if (!a.partner_id) return a.status === "approved";
+  return a.service_partners?.status === "approved" && a.status !== "paused" && a.status !== "removed";
 }
 
 /** Does this agent do this task, and cover the job's place? */
@@ -201,4 +214,57 @@ export async function setTownStatus(id: number, coverage_status: CoverageStatus)
 export async function addTown(district_id: number, name_en: string, coverage_status: CoverageStatus) {
   const { error } = await supabase.from("towns").insert({ district_id, name_en, coverage_status });
   if (error) throw error;
+}
+
+// ---------------------------------------------------------------------------
+// Service Partners: companies whose own staff do the jobs. Customers never
+// see the company. See supabase/service_partners.sql.
+// ---------------------------------------------------------------------------
+
+export async function loadPartners(): Promise<ServicePartner[]> {
+  const { data, error } = await supabase
+    .from("service_partners")
+    .select("*, service_partner_bank ( bank_name, branch, account_name, account_number )")
+    .order("name");
+  if (error) throw error;
+  return (data as unknown as ServicePartner[]) || [];
+}
+
+export type PartnerInput = Omit<ServicePartner, "id" | "created_at" | "service_partner_bank">;
+export type PartnerBankInput = NonNullable<ServicePartner["service_partner_bank"]>;
+
+/** Adds or updates a partner and its bank details. Returns the partner id. */
+export async function savePartner(id: string | null, p: PartnerInput, bank: PartnerBankInput): Promise<string> {
+  let pid = id;
+  if (pid) {
+    const { error } = await supabase.from("service_partners").update({ ...p, updated_at: new Date().toISOString() }).eq("id", pid);
+    if (error) throw error;
+  } else {
+    const { data, error } = await supabase.from("service_partners").insert(p).select("id").single();
+    if (error) throw error;
+    pid = (data as { id: string }).id;
+  }
+  const { error: e2 } = await supabase
+    .from("service_partner_bank")
+    .upsert({ partner_id: pid, ...bank, updated_at: new Date().toISOString() }, { onConflict: "partner_id" });
+  if (e2) throw e2;
+  return pid as string;
+}
+
+/** Puts an agent in a company (as staff or manager), or makes them independent again (partnerId null). */
+export async function setAgentPartner(agentId: string, partnerId: string | null, role: "staff" | "manager" | null) {
+  const { error } = await supabase
+    .from("agents")
+    .update({ partner_id: partnerId, partner_role: partnerId ? role ?? "staff" : null })
+    .eq("id", agentId);
+  if (error) throw error;
+}
+
+/** Number of jobs per partner (any status), for the Partners list. */
+export async function loadPartnerJobCounts(): Promise<Record<string, number>> {
+  const { data, error } = await supabase.from("bookings").select("partner_id").not("partner_id", "is", null);
+  if (error) throw error;
+  const out: Record<string, number> = {};
+  for (const r of (data as { partner_id: string }[]) || []) out[r.partner_id] = (out[r.partner_id] || 0) + 1;
+  return out;
 }

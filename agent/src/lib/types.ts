@@ -11,7 +11,20 @@ export type Profile = { id: string; role: string; display_name: string | null; p
 export type Agent = {
   id: string; profile_id: string; full_name: string; phone: string; photo_path: string | null;
   languages: string[]; status: AgentStatus; available: boolean; rating_avg: number | null; rating_count: number;
+  /** Service Partner (company) this agent works for; blank = independent. */
+  partner_id: string | null; partner_role: "staff" | "manager" | null;
 };
+
+/**
+ * Can this agent use the job screens? Independent agents need admin approval.
+ * Service Partner staff are screened by their company, so they can work
+ * unless the team has paused or removed them.
+ */
+export function canWork(a: Pick<Agent, "status" | "partner_id"> | null | undefined): boolean {
+  if (!a) return false;
+  if (a.partner_id) return a.status !== "paused" && a.status !== "removed";
+  return a.status === "approved";
+}
 
 export type Task = {
   id: number; group_id: number; slug: string; name_en: string; name_si: string | null;

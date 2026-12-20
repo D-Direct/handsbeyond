@@ -7,6 +7,7 @@ import { useLang, pickName } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import type { Task, TaskGroup } from "@/lib/types";
 import { Button, Card, LangSwitch, Loading, Notice, Screen, Steps, Tag, Tick, useGuard } from "@/components/ui";
+import { canWork } from "@/lib/types";
 
 type Mine = { task_id: number; approval_status: "pending" | "approved" | "refused" };
 
@@ -62,7 +63,7 @@ export default function JoinTasks() {
         const { error } = await supabase.from("agent_tasks").insert(add.map((task_id) => ({ agent_id: agent.id, task_id })));
         if (error) throw error;
       }
-      router.push(agent.status === "approved" ? "/profile/" : "/join/areas/");
+      router.push(canWork(agent) ? "/profile/" : "/join/areas/");
     } catch (x) {
       setErr(errorText(x));
       setBusy(false);
@@ -73,7 +74,7 @@ export default function JoinTasks() {
 
   return (
     <Screen title={t("tasksTitle")} back="/join/profile/" right={<LangSwitch />}
-      footer={<Button busy={busy} onClick={save}>{agent.status === "approved" ? t("save") : t("nextAreas")}</Button>}>
+      footer={<Button busy={busy} onClick={save}>{canWork(agent) ? t("save") : t("nextAreas")}</Button>}>
       <Steps n={2} />
       <p className="text-sm text-muted">{t("tasksHelp")}</p>
       {groups.map((g) => {

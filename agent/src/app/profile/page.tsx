@@ -9,6 +9,7 @@ import { signInUrl } from "@/lib/website";
 import { fileUrl } from "@/lib/files";
 import { Icon, type IconName } from "@/components/Icon";
 import { Card, Loading, Screen, Tag, useGuard } from "@/components/ui";
+import { canWork } from "@/lib/types";
 
 export default function Profile() {
   const ok = useGuard("agent");
@@ -35,7 +36,7 @@ export default function Profile() {
   ];
 
   return (
-    <Screen title={t("profile")} tabs={agent.status === "approved"} back={agent.status === "approved" ? undefined : "/status/"}>
+    <Screen title={t("profile")} tabs={canWork(agent)} back={canWork(agent) ? undefined : "/status/"}>
       <Card className="flex items-center gap-3.5">
         <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-mint">
           {/* eslint-disable-next-line @next/next/no-img-element -- a private, short-lived photo link */}

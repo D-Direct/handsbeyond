@@ -69,7 +69,7 @@ function Agents() {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="font-serif text-3xl text-forest">Agents</h1>
-        <p className="text-sm text-muted">People who signed up on the agent app. Only approved agents can be sent jobs.</p>
+        <p className="text-sm text-muted">People who signed up on the agent app. Independent agents must be approved before they can be sent jobs. Service Partner staff are screened by their company, so approving them is optional.</p>
       </div>
       {err && <Notice kind="error">{err}</Notice>}
       {sorted.length === 0 && <Card className="text-sm text-muted">No agents have signed up yet.</Card>}
@@ -86,7 +86,8 @@ function Agents() {
                   <div className="text-xs text-muted">Signed up {dateTime(a.created_at)}{a.rating_count ? ` · ${a.rating_avg} ★ (${a.rating_count})` : ""}</div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  <Tag kind={st.tone}>{st.label}</Tag>
+                  {a.partner_id && <Tag kind="green">{a.service_partners?.name}{a.partner_role === "manager" ? " · manager" : " · staff"}</Tag>}
+                  <Tag kind={st.tone}>{a.partner_id && a.status !== "approved" && a.status !== "paused" && a.status !== "removed" ? "Partner staff (approval optional)" : st.label}</Tag>
                   {a.status === "approved" && <Tag kind={a.available ? "green" : "grey"}>{a.available ? "Available" : "Not available"}</Tag>}
                 </div>
               </div>

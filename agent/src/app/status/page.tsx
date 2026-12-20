@@ -8,6 +8,7 @@ import { useLang, pickName, type TKey } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { Icon } from "@/components/Icon";
 import { ButtonLink, Card, LangSwitch, Loading, Screen, Tag, useGuard } from "@/components/ui";
+import { canWork } from "@/lib/types";
 
 type TaskRow = { task_id: number; approval_status: string; tasks: { name_en: string; name_si: string | null } | null };
 
@@ -34,7 +35,7 @@ export default function Status() {
 
   useEffect(() => {
     if (!ok || !agent) return;
-    if (agent.status === "approved") {
+    if (canWork(agent)) {
       router.replace("/jobs/");
       return;
     }

@@ -41,6 +41,8 @@ export type Booking = {
     districts: { name_en: string } | null;
   } | null;
   agents: { full_name: string; phone: string } | null;
+  /** Company responsible for the job (team only; customers never see it). */
+  service_partners: { name: string } | null;
   booking_offers: Offer[];
 };
 
@@ -57,7 +59,30 @@ export type Agent = {
   rating_avg: number | null;
   rating_count: number;
   created_at: string;
+  /** Service Partner this agent works for; blank = independent agent. */
+  partner_id: string | null;
+  partner_role: "staff" | "manager" | null;
+  service_partners: { name: string; status: PartnerStatus } | null;
   profiles: { email: string | null } | null;
   agent_tasks: { task_id: number; approval_status: "pending" | "approved" | "refused"; tasks: { name_en: string } | null }[];
   agent_areas: { district_id: number; town_id: number | null; districts: { name_en: string } | null; towns: { name_en: string } | null }[];
+};
+
+export type PartnerStatus = "approved" | "paused" | "removed";
+
+/** A company whose own staff do Hands Beyond jobs. Never shown to customers. */
+export type ServicePartner = {
+  id: string;
+  name: string;
+  registration_no: string | null;
+  contact_name: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  commission_pct: number | null;
+  status: PartnerStatus;
+  contract_date: string | null;
+  notes: string | null;
+  created_at: string;
+  service_partner_bank: { bank_name: string | null; branch: string | null; account_name: string | null; account_number: string | null } | null;
 };

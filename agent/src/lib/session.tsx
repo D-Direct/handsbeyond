@@ -59,7 +59,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       supabase.from("profiles").select("id, role, display_name, phone, email, app_language").eq("id", s.user.id).maybeSingle(),
       supabase
         .from("agents")
-        .select("id, profile_id, full_name, phone, photo_path, languages, status, available, rating_avg, rating_count")
+        .select("id, profile_id, full_name, phone, photo_path, languages, status, available, rating_avg, rating_count, partner_id, partner_role")
         .eq("profile_id", s.user.id)
         .maybeSingle(),
     ]);
