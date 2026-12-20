@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AdminShell, Button, Card, Field, Loading, Notice, Tag, inputCls, labelCls } from "@/components/ui";
+import { AdminShell, Button, Card, Field, Loading, Notice, Tag, btnBase, btnKinds, inputCls, labelCls } from "@/components/ui";
 import { loadAgents, loadPartnerJobCounts, loadPartners, savePartner, setAgentPartner, type PartnerBankInput, type PartnerInput } from "@/lib/data";
 import { errorText } from "@/lib/supabase";
 import type { Agent, PartnerStatus, ServicePartner } from "@/lib/types";
@@ -90,6 +90,7 @@ function Partners() {
               </div>
               <div className="flex items-center gap-2">
                 <Tag kind={st.tone}>{st.label}</Tag>
+                <Link href={`/partners/statement/?id=${p.id}`} className={`${btnBase} ${btnKinds.plain}`}>Monthly statement</Link>
                 <Button kind="secondary" onClick={() => setOpen(p.id)}>Open</Button>
               </div>
             </Card>

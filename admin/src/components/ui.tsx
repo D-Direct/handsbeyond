@@ -86,7 +86,7 @@ function TopBar() {
     { href: "/areas/", label: "Areas" },
   ];
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-forest text-white">
+    <header className="sticky top-0 z-20 border-b border-line bg-forest text-white print:hidden">
       <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-6 px-5">
         <div className="flex shrink-0 items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- static site: SVG logo */}

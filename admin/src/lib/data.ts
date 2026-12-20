@@ -296,3 +296,37 @@ export async function loadPartnerJobCounts(): Promise<Record<string, number>> {
   for (const r of (data as { partner_id: string }[]) || []) out[r.partner_id] = (out[r.partner_id] || 0) + 1;
   return out;
 }
+
+/** One job on a partner's monthly statement (from agent_earnings). */
+export type StatementLine = {
+  id: string;
+  agreed_price: number;
+  commission_pct: number;
+  commission_amount: number;
+  tip: number;
+  item_reimbursement: number;
+  cancellation_share: number;
+  adjustment: number;
+  net_amount: number;
+  status: string;
+  agents: { full_name: string } | null;
+  bookings: { reference: string; status: string; scheduled_start: string; done_at: string | null; tasks: { name_en: string } | null } | null;
+};
+
+/** A partner's jobs for one month (by visit date), with what Hands Beyond owes the company. */
+export async function loadPartnerStatement(partnerId: string, month: string): Promise<StatementLine[]> {
+  const [y, m] = month.split("-").map(Number);
+  const from = new Date(Date.UTC(y, m - 1, 1)).toISOString();
+  const to = new Date(Date.UTC(y, m, 1)).toISOString();
+  const { data, error } = await supabase
+    .from("agent_earnings")
+    .select(`id, agreed_price, commission_pct, commission_amount, tip, item_reimbursement, cancellation_share, adjustment, net_amount, status,
+      agents ( full_name ),
+      bookings!inner ( reference, status, scheduled_start, done_at, tasks ( name_en ) )`)
+    .eq("partner_id", partnerId)
+    .gte("bookings.scheduled_start", from)
+    .lt("bookings.scheduled_start", to);
+  if (error) throw error;
+  const rows = (data as unknown as StatementLine[]) || [];
+  return rows.sort((a, b) => (a.bookings?.scheduled_start || "").localeCompare(b.bookings?.scheduled_start || ""));
+}
