@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import type { User } from "@supabase/supabase-js";
 import { db } from "./supabase";
+import { adoptSavedCurrency } from "./currency";
 
 /** The signed-in customer's row in the `customers` table. */
 export type Customer = {
@@ -13,6 +14,8 @@ export type Customer = {
   phone: string | null;
   country: string | null;
   marketing_consent: boolean;
+  /** Display currency for estimated prices; blank = LKR. */
+  preferred_currency: string | null;
 };
 
 export type AuthState = {
@@ -36,7 +39,7 @@ async function loadCustomer(user: User | null) {
   if (!user) return set({ ready: true, user: null, customer: null });
   const { data } = await db()
     .from("customers")
-    .select("id, profile_id, full_name, email, phone, country, marketing_consent")
+    .select("id, profile_id, full_name, email, phone, country, marketing_consent, preferred_currency")
     .eq("profile_id", user.id)
     .maybeSingle();
   // Signed out (or someone else signed in) while this was loading: ignore it.
@@ -44,7 +47,9 @@ async function loadCustomer(user: User | null) {
   if (now.session?.user.id !== user.id) return;
   // Keep a row we just created if this read started before it was saved.
   const kept = state.customer?.profile_id === user.id ? state.customer : null;
-  set({ ready: true, user, customer: (data as Customer | null) ?? kept });
+  const customer = (data as Customer | null) ?? kept;
+  if (customer?.preferred_currency) adoptSavedCurrency(customer.preferred_currency);
+  set({ ready: true, user, customer });
 }
 
 function start() {

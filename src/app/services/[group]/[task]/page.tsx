@@ -9,6 +9,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { BookButton, ComingSoonNote } from "@/components/BookButton";
 import { SoonBadge, SoonNote } from "@/components/ComingSoon";
 import { JsonLd } from "@/components/JsonLd";
+import { EstimateNote, PriceEstimate } from "@/components/Currency";
 
 export const dynamicParams = false;
 
@@ -83,9 +84,11 @@ export default async function TaskPage({ params }: Params) {
         <aside className="rounded-2xl border-2 border-leaf bg-white p-6 lg:sticky lg:top-6">
           <p className="text-xs font-semibold uppercase tracking-[0.1em] text-leaf">{priceTypeLabel[t.priceType]}</p>
           <p className="mt-2 font-display text-3xl font-bold">{priceLabel(t)}</p>
+          {t.priceType !== "quote" && <PriceEstimate lkr={t.price} className="mt-1 block text-sm font-semibold text-muted" />}
           <p className="mt-1 text-xs text-muted">
             Sample price only{t.priceType !== "quote" ? `; a ${site.serviceFeePercent}% service fee is added and shown in your total` : ""}. Final prices are confirmed when booking opens.
           </p>
+          <EstimateNote className="mt-2 text-xs text-muted" />
           <p className="mt-4 text-sm leading-6 text-muted">{priceTypeExplainer[t.priceType]}</p>
           {t.comingSoon && <SoonNote className="mt-5" />}
           <div className="mt-5">

@@ -2,18 +2,26 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Row, Tag, inputCls, useQueryParam } from "@/components/ui";
-import { assignJob, cancelJob, fit, loadAgents, loadBookings, withdrawOffer } from "@/lib/data";
+import { assignJob, assignJobToPartner, canGetJobs, cancelJob, fit, loadAgents, loadBookings, markNotAvailable, reopenOpportunity, saveFollowUp, withdrawOffer } from "@/lib/data";
 import { ago, canAssign, dateTime, km, mapLink, money, offerWords, stage, whatsapp } from "@/lib/format";
 import { errorText } from "@/lib/supabase";
-import type { Agent, Booking } from "@/lib/types";
+import type { Agent, Booking, FollowUp } from "@/lib/types";
 
-type Filter = "action" | "waiting" | "upcoming" | "finished" | "cancelled" | "all";
+const FOLLOW_UP: Record<FollowUp, string> = {
+  open: "To follow up",
+  contacted: "Contacted",
+  served_later: "Served later",
+  not_possible: "Not possible",
+};
+
+type Filter = "action" | "waiting" | "upcoming" | "finished" | "opportunities" | "cancelled" | "all";
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "action", label: "Needs action" },
   { id: "waiting", label: "Waiting for agent" },
   { id: "upcoming", label: "Confirmed" },
   { id: "finished", label: "Finished" },
+  { id: "opportunities", label: "Opportunities" },
   { id: "cancelled", label: "Cancelled" },
   { id: "all", label: "All" },
 ];
@@ -25,7 +33,8 @@ function inFilter(b: Booking, f: Filter) {
     case "waiting": return b.status === "offered" && !st.needsAction;
     case "upcoming": return ["confirmed", "on_the_way", "in_progress"].includes(b.status);
     case "finished": return ["done", "closed"].includes(b.status);
-    case "cancelled": return ["cancelled", "no_agent_found"].includes(b.status);
+    case "opportunities": return b.status === "no_agent_found";
+    case "cancelled": return b.status === "cancelled";
     case "all": return true;
   }
 }
@@ -164,7 +173,7 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
 
   const ranked = useMemo(() => {
     return agents
-      .filter((a) => a.status === "approved")
+      .filter(canGetJobs)
       .map((a) => {
         const f = fit(a, b);
         const dist = km(a.home_lat, a.home_lng, place?.lat, place?.lng);
@@ -191,6 +200,26 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
   }
 
   const picked = ranked.find((r) => r.a.id === pick);
+
+  // Service Partners that can take jobs: active companies with at least one manager.
+  const companies = useMemo(() => {
+    const m = new Map<string, { id: string; name: string; managers: Agent[]; staff: number; matching: number }>();
+    for (const a of agents.filter((x) => x.partner_id && canGetJobs(x))) {
+      const c = m.get(a.partner_id!) ?? { id: a.partner_id!, name: a.service_partners?.name || "Company", managers: [], staff: 0, matching: 0 };
+      c.staff += 1;
+      if (a.partner_role === "manager") c.managers.push(a);
+      const f = fit(a, b);
+      if (f.doesTask && f.coversArea) c.matching += 1;
+      m.set(c.id, c);
+    }
+    return [...m.values()].sort((x, y) => y.matching - x.matching || x.name.localeCompare(y.name));
+  }, [agents, b]);
+  const [company, setCompany] = useState("");
+  const [naOpen, setNaOpen] = useState(false);
+  const [naNote, setNaNote] = useState("");
+  const [fuStatus, setFuStatus] = useState<FollowUp>(b.follow_up_status ?? "open");
+  const [fuNote, setFuNote] = useState(b.follow_up_note ?? "");
+  const pickedCompany = companies.find((c) => c.id === company);
 
   return (
     <Card className="flex flex-col gap-4">
@@ -229,7 +258,7 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
           ) : <span className="text-muted">Not given</span>}
         </Row>
         {(b.scope || b.notes) && <Row k="Details">{[b.scope, b.notes].filter(Boolean).join(" · ")}</Row>}
-        {b.agents && <Row k="Agent"><b>{b.agents.full_name}</b> · <a className="text-pine underline" href={whatsapp(b.agents.phone)} target="_blank" rel="noreferrer">{b.agents.phone}</a></Row>}
+        {b.agents && <Row k="Agent"><b>{b.agents.full_name}</b>{b.service_partners && <span className="text-forest"> ({b.service_partners.name})</span>} · <a className="text-pine underline" href={whatsapp(b.agents.phone)} target="_blank" rel="noreferrer">{b.agents.phone}</a></Row>}
         {b.cancelled_reason && <Row k="Cancel reason">{b.cancelled_reason}</Row>}
       </div>
 
@@ -275,6 +304,7 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
                 <input type="radio" name="agent" value={r.a.id} checked={pick === r.a.id} onChange={() => setPick(r.a.id)} className="accent-pine" />
                 <span className="flex-1">
                   <b>{r.a.full_name}</b>
+                  {r.a.partner_id && <span className="text-forest"> · {r.a.service_partners?.name}</span>}
                   <span className="text-muted"> · {r.a.phone}{r.dist != null ? ` · ${r.dist} km from home` : ""}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
                     <Tag kind={r.doesTask ? "green" : "red"}>{r.doesTask ? "Does this task" : "Not this task"}</Tag>
@@ -287,13 +317,81 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
             ))}
           </div>
           <button type="button" className="self-start text-sm font-semibold text-pine underline" onClick={() => setShowAll(!showAll)}>
-            {showAll ? "Show only matching agents" : `Show all approved agents (${ranked.length})`}
+            {showAll ? "Show only matching agents" : `Show all agents who can take jobs (${ranked.length})`}
           </button>
           <Button disabled={!pick || offeredTo.has(pick)} busy={busy === "assign"}
             onClick={() => run("assign", async () => { await assignJob(b, pick); setPick(""); }, `Sent to ${picked?.a.full_name}. It is now in their agent app to accept.`)}>
             {picked ? `Send job to ${picked.a.full_name}` : "Pick an agent above"}
           </Button>
           <p className="text-xs text-muted">The agent sees the job in their app and accepts or says no. If they say no, it comes back to “Needs action”.</p>
+        </div>
+      )}
+
+      {canAssign(b) && companies.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-sage bg-mint/60 p-3">
+          <h3 className="text-sm font-bold">Or send to a Service Partner</h3>
+          <div className="flex flex-col gap-1.5">
+            {companies.map((c) => (
+              <label key={c.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-white px-3 py-2 text-sm ${company === c.id ? "border-pine ring-2 ring-pine/20" : "border-line"}`}>
+                <input type="radio" name="company" value={c.id} checked={company === c.id} onChange={() => setCompany(c.id)} className="accent-pine" />
+                <span className="flex-1">
+                  <b>{c.name}</b>
+                  <span className="text-muted"> · {c.staff} staff · manager: {c.managers.map((x) => x.full_name).join(", ") || "none yet"}</span>
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    <Tag kind={c.matching ? "green" : "sand"}>{c.matching ? `${c.matching} staff do this task here` : "No staff set up for this task and area"}</Tag>
+                    {c.managers.some((x) => offeredTo.has(x.id)) && <Tag kind="sand">Already sent</Tag>}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <Button disabled={!pickedCompany || !pickedCompany.managers.length} busy={busy === "company"}
+            onClick={() => run("company", async () => { await assignJobToPartner(b, pickedCompany!.managers.map((x) => x.id)); setCompany(""); }, `Sent to ${pickedCompany?.name}. Their manager accepts it in the agent app and picks who goes.`)}>
+            {pickedCompany ? (pickedCompany.managers.length ? `Send job to ${pickedCompany.name}` : `${pickedCompany.name} has no manager yet`) : "Pick a company above"}
+          </Button>
+          <p className="text-xs text-muted">The company&apos;s manager accepts or declines in the agent app and chooses which of their staff does the job. The customer only sees that staff member.</p>
+        </div>
+      )}
+
+      {canAssign(b) && (
+        naOpen ? (
+          <div className="flex flex-col gap-2 rounded-2xl border border-sandline bg-sand p-3">
+            <p className="text-sm text-bark">
+              <b>Not available yet?</b> The request is kept as an Opportunity and the customer is told we&apos;ll contact them personally.
+              Use this when no agent or Service Partner covers this town and task.
+            </p>
+            <input className={inputCls} value={naNote} onChange={(e) => setNaNote(e.target.value)} placeholder="Note for the team (optional), e.g. No agent in Galle yet" />
+            <div className="flex gap-2">
+              <Button busy={busy === "na"} onClick={() => run("na", async () => { await markNotAvailable(b, naNote); setNaOpen(false); }, "Saved as an Opportunity. The customer has been told we'll contact them.")}>
+                Save as Opportunity
+              </Button>
+              <Button kind="plain" onClick={() => setNaOpen(false)}>Back</Button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="self-start text-sm font-semibold text-bark underline" onClick={() => setNaOpen(true)}>Not available yet in this area…</button>
+        )
+      )}
+
+      {b.status === "no_agent_found" && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-sandline bg-sand p-3">
+          <h3 className="text-sm font-bold">Opportunity: follow up personally</h3>
+          <p className="text-xs text-bark">The customer was told we don&apos;t have an agent for this yet and that someone will contact them.</p>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(FOLLOW_UP) as FollowUp[]).map((k) => (
+              <button key={k} type="button" aria-pressed={fuStatus === k} onClick={() => setFuStatus(k)}
+                className={`min-h-9 rounded-full border px-3 text-sm ${fuStatus === k ? "border-pine bg-pine font-semibold text-white" : "border-edge bg-white"}`}>
+                {FOLLOW_UP[k]}
+              </button>
+            ))}
+          </div>
+          <textarea className={`${inputCls} h-auto py-2`} rows={2} value={fuNote} onChange={(e) => setFuNote(e.target.value)} placeholder="Follow-up notes, e.g. Called on 21 Dec, will try again when we have an agent in Galle" />
+          <div className="flex flex-wrap gap-2">
+            <Button busy={busy === "fu"} onClick={() => run("fu", () => saveFollowUp(b.id, fuStatus, fuNote), "Follow-up saved.")}>Save follow-up</Button>
+            <Button kind="secondary" busy={busy === "reopen"} onClick={() => run("reopen", () => reopenOpportunity(b), "Reopened. The job now needs an agent; send it from here.")}>
+              We can do it now: find an agent
+            </Button>
+          </div>
         </div>
       )}
 

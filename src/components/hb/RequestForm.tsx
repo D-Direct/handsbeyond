@@ -302,12 +302,12 @@ export function RequestForm() {
               <input id="name" name="name" type="text" placeholder="e.g., Kasun Perera" autoComplete="name" required />
             </div>
             <div className="field">
-              <label htmlFor="country">Where you live now</label>
-              <input id="country" name="country" type="text" placeholder="e.g., Singapore, London, Melbourne" autoComplete="country-name" />
+              <label htmlFor="country">Country you live in</label>
+              <input id="country" name="country" type="text" placeholder="e.g., Sri Lanka, Singapore, UK" autoComplete="country-name" />
             </div>
             <div className="field">
               <label htmlFor="phone">WhatsApp number</label>
-              <input id="phone" name="phone" type="tel" placeholder="+65 / +44 / +61 / +1" autoComplete="tel" required />
+              <input id="phone" name="phone" type="tel" placeholder="+94 / +65 / +44 / +971" autoComplete="tel" required />
             </div>
             {/* New visitors: WhatsApp and date share a row, then email and password, so the button fits on screen. */}
             {!pickWhoWhere && !isAgent && whenField}

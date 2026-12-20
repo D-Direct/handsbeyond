@@ -20,8 +20,8 @@ export default function About() {
           doctor&apos;s visit, a document or a broken pump become hard to arrange from a distance.
         </p>
         <p>
-          Hands Beyond connects you with vetted local agents who can be there when you can&apos;t, with proof of every visit and payment held
-          until the job is done. It works for people in Sri Lanka too, whenever you need a reliable extra pair of hands.
+          Whether you live abroad or here in Sri Lanka and are simply short of time, Hands Beyond connects you with vetted local agents who
+          can be there when you can&apos;t, with proof of every visit and payment held until the job is done.
         </p>
         <p>
           We also create flexible, fairly paid local work for retirees, students and part-timers, with training through local workshops.{" "}

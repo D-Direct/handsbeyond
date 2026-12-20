@@ -9,13 +9,12 @@ import { homeFaqs } from "@/data/homeFaqs";
 import { RequestForm } from "@/components/hb/RequestForm";
 import { RequestSignIn } from "@/components/hb/RequestSignIn";
 import { AgentApplyLink } from "@/components/hb/AgentApplyLink";
-import { CoverageStrip } from "@/components/hb/CoverageStrip";
 import { JsonLd } from "@/components/JsonLd";
 
 const steps = [
   ["01", "Ask & lock the price", "Choose a task, share the town and notes, and see a clear upfront estimate before committing."],
   ["02", "Match with a vetted agent", "We assign a screened local agent and share their photo and the languages they speak."],
-  ["03", "Door code & check-in", "Your family verifies the agent's 4-digit ID code at the door. The agent logs a start photo and checklist."],
+  ["03", "Door code & check-in", "You or your family check the agent's 4-digit ID code at the door. The agent logs a start photo and checklist."],
   ["04", "Photo report & payment release", "Review finish photos and notes. Payment is released to the agent only after you confirm (or after 48h)."],
 ];
 
@@ -52,10 +51,10 @@ export default function Home() {
         </div>
         <div className="container hero-grid">
           <div>
-            <div className="eyebrow">For Sri Lankans living abroad</div>
-            <h1>We&apos;ve got things covered back home.</h1>
+            <div className="eyebrow">For Sri Lankans at home and abroad</div>
+            <h1>Reliable local help, on demand.</h1>
             <p className="lead">
-              Vetted local agents across Sri Lanka for parent check-ins, home care, property upkeep, and paperwork—with a door-code check and photo proof on every visit.
+              Whether you live down the road or across the world, book vetted local agents for family check-ins, home care, property upkeep and paperwork, with a door-code check and photo proof on every visit.
             </p>
             <div className="hero-actions">
               <a className="btn btn-primary" href="#services">
@@ -122,15 +121,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Where we work */}
-      <CoverageStrip />
+      {/* "Where we work" (CoverageStrip) is hidden for now: areas are managed in admin only. */}
 
       {/* How it works */}
       <section id="how" className="soft">
         <div className="container">
           <div className="section-head center">
             <div className="eyebrow">Simple &amp; accountable</div>
-            <h2>Four steps from abroad to your doorstep.</h2>
+            <h2>Four simple steps to help at your doorstep.</h2>
             <p className="lead">Every task follows a strict verification loop so neither you nor your family ever has to guess.</p>
           </div>
           <div className="steps-grid">
@@ -149,8 +147,8 @@ export default function Home() {
       <section id="trust">
         <div className="container split">
           <div>
-            <div className="eyebrow">Confidence from a distance</div>
-            <h2>How your parents know the person at the gate is genuine.</h2>
+            <div className="eyebrow">Confidence at the door</div>
+            <h2>How your family knows the person at the gate is genuine.</h2>
             <p className="lead">
               Sending someone to your family home requires real safeguards—not vague promises. Before any visit, your loved ones receive a message with the agent&apos;s photo and a unique code.
             </p>
@@ -182,7 +180,7 @@ export default function Home() {
               Built for peace of mind
             </div>
             <h2>Accountability at every step.</h2>
-            <p className="lead">Designed specifically for diaspora families managing responsibilities across time zones.</p>
+            <p className="lead">Designed for busy families, whether you are in Sri Lanka or across time zones.</p>
           </div>
           <div className="trust-grid">
             {guarantees.map(([icon, t, d]) => (
@@ -202,7 +200,7 @@ export default function Home() {
           <div className="section-head center">
             <div className="eyebrow">Transparent sample pricing</div>
             <h2>Know what to expect before you book.</h2>
-            <p className="lead">Sample prices will be confirmed before booking opens. Switch currency to view approximate equivalents.</p>
+            <p className="lead">Sample prices in Sri Lankan rupees (LKR), to be confirmed before booking opens. Pick your currency at the top of the page to see an estimate.</p>
           </div>
           <PriceCards />
           <p className="center muted" style={{ fontSize: "0.8rem", marginTop: 20 }}>
@@ -227,13 +225,13 @@ export default function Home() {
         <div className="container split" style={{ alignItems: "start" }}>
           <div>
             <div className="eyebrow">Get started</div>
-            <h2>Tell us what needs taking care of back home.</h2>
+            <h2>Tell us what needs taking care of.</h2>
             <p className="lead">
-              Whether you have an immediate task or want early access when booking opens in your family&apos;s town, share a few details and our team will get back to you as soon as we can.
+              Whether you have an immediate task or want early access when booking opens in your area, share a few details and our team will get back to you as soon as we can.
             </p>
             <RequestSignIn />
             <div className="req-side-box">
-              <strong style={{ display: "block", marginBottom: 4 }}>Live in Sri Lanka &amp; want to help?</strong>
+              <strong style={{ display: "block", marginBottom: 4 }}>Want to earn as a Hands Beyond agent?</strong>
               <span className="muted" style={{ fontSize: "0.9rem" }}>
                 We are looking for reliable local agents.{" "}
               </span>

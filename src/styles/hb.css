@@ -845,3 +845,8 @@ html, .hb { overflow-x: clip; }
     box-shadow: var(--shadow); }
 .hb .mobile-menu.signed-in.has-app.show { display: grid; gap: 14px; }
 }
+
+/* Currency picker (menu bar, mobile menu, My account): estimated prices. */
+.hb .currency-pick select, .currency-pick select { font: inherit; font-size: 0.85rem; font-weight: 700; color: var(--green, #244c3a); background: transparent; border: 1px solid var(--line, #e5e2d7); border-radius: 999px; padding: 4px 8px; cursor: pointer; }
+.hb .currency-pick-mobile { display: block; padding: 10px 0; }
+.hb .price-estimate { display: block; font-size: 0.85rem; color: var(--muted); margin-top: -6px; margin-bottom: 8px; }

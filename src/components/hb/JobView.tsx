@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { site } from "@/config/site";
 import { db } from "@/lib/supabase";
 import { useAuth } from "@/lib/useAuth";
+import { EstimateNote, PriceEstimate } from "@/components/Currency";
 
 /**
  * The customer's view of one request (/account/job/?id=…): where it is,
@@ -76,7 +77,7 @@ const statusText: Record<Status, [string, string]> = {
   closed: ["Closed", "This request is complete. Thank you."],
   disputed: ["Under review", "Our team is looking into what you told us and will be in touch."],
   cancelled: ["Cancelled", "This request was cancelled."],
-  no_agent_found: ["No agent found", "We couldn't find an agent this time. Our team will contact you."],
+  no_agent_found: ["Not available yet", "Thank you for your request. We don't have an agent for this task in your area just yet, but we've saved your request and someone from our team will contact you personally."],
 };
 
 const steps = ["Requested", "Agent assigned", "On the way", "Done"];
@@ -252,7 +253,8 @@ export function JobView() {
         prices.map((o) => (
           <section key={o.id} className="form-card acct-card job-card job-ask">
             <h2 className="acct-h">The agent suggested a price</h2>
-            <p className="job-amount">{money(o.proposed_amount)}</p>
+            <p className="job-amount">{money(o.proposed_amount)} <PriceEstimate lkr={o.proposed_amount} className="muted" /></p>
+            <EstimateNote className="fp-sub" />
             {o.reason && <p className="job-quote">&ldquo;{o.reason}&rdquo;</p>}
             <p className="fp-sub">If you accept, this agent is booked for the visit. If you decline, we&apos;ll look for another agent.</p>
             <div className="job-actions">
@@ -269,7 +271,8 @@ export function JobView() {
       {waitingBudget.map((r) => (
         <section key={r.id} className="form-card acct-card job-card job-ask">
           <h2 className="acct-h">The agent needs extra budget</h2>
-          <p className="job-amount">{money(r.amount)}</p>
+          <p className="job-amount">{money(r.amount)} <PriceEstimate lkr={r.amount} className="muted" /></p>
+          <EstimateNote className="fp-sub" />
           <p className="job-quote">&ldquo;{r.note}&rdquo;</p>
           {r.photo_path && job.urls[r.photo_path] && <Thumb url={job.urls[r.photo_path]} alt="Photo from the agent" />}
           <p className="fp-sub">Asked {when(r.created_at)}. If you decline, the agent carries on within the original budget.</p>

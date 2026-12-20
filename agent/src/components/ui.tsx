@@ -7,6 +7,7 @@ import { Icon, type IconName } from "./Icon";
 import { useLang, type TKey } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { isConfigured } from "@/lib/supabase";
+import { canWork } from "@/lib/types";
 
 /** One screen: header, scrolling content, optional bottom action bar and tabs. */
 export function Screen({
@@ -200,12 +201,12 @@ export function useGuard(need: "login" | "agent" | "approved") {
   const router = useRouter();
   const ok =
     ready && isConfigured && !!session &&
-    (need === "login" || (!!agent && (need === "agent" || agent.status === "approved")));
+    (need === "login" || (!!agent && (need === "agent" || canWork(agent))));
   useEffect(() => {
     if (!ready || !isConfigured) return;
     if (!session) router.replace("/login/");
     else if (need !== "login" && !agent) router.replace("/join/profile/");
-    else if (need === "approved" && agent && agent.status !== "approved") router.replace("/status/");
+    else if (need === "approved" && agent && !canWork(agent)) router.replace("/status/");
   }, [ready, session, agent, need, router]);
   return ok;
 }

@@ -1,13 +1,14 @@
 import { supabase } from "./supabase";
-import type { Agent, Booking } from "./types";
+import type { Agent, Booking, ServicePartner } from "./types";
 
 const BOOKING_FIELDS = `
-  id, reference, status, scheduled_start, scheduled_end, is_urgent, notes, scope, agent_id, task_id, created_at, cancelled_reason,
+  id, reference, status, scheduled_start, scheduled_end, is_urgent, notes, scope, agent_id, task_id, created_at, cancelled_reason, follow_up_status, follow_up_note,
   tasks ( id, name_en, offer_reply_minutes ),
   customers ( full_name, email, phone, country ),
   receiving_parties ( full_name, relationship, phone, preferred_language, notes ),
   places ( label, address_line, lat, lng, landmarks, town_id, district_id, towns ( name_en, district_id ), districts ( name_en ) ),
   agents ( full_name, phone ),
+  service_partners ( name ),
   booking_offers ( id, agent_id, sent_at, reply_by, response, responded_at, proposed_amount, reason, agents ( full_name ) )
 `;
 
@@ -23,6 +24,7 @@ export async function loadBookings(): Promise<Booking[]> {
 
 const AGENT_FIELDS = `
   id, profile_id, full_name, phone, status, available, languages, home_lat, home_lng, rating_avg, rating_count, created_at,
+  partner_id, partner_role, service_partners ( name, status ),
   profiles!agents_profile_id_fkey ( email ),
   agent_tasks ( task_id, approval_status, tasks ( name_en ) ),
   agent_areas ( district_id, town_id, districts ( name_en ), towns ( name_en ) )
@@ -55,6 +57,17 @@ export async function loadAgentInterest(): Promise<AgentInterest[]> {
     .limit(500);
   if (error) throw error;
   return (data as AgentInterest[]) || [];
+}
+
+/**
+ * Can this agent be sent jobs? Independent agents need admin approval.
+ * Service Partner staff are screened by their company, so admin approval is
+ * optional for them (team decision, Dec 2026): any staff member who is not
+ * paused or removed, in an approved company, can be sent jobs.
+ */
+export function canGetJobs(a: Agent) {
+  if (!a.partner_id) return a.status === "approved";
+  return a.service_partners?.status === "approved" && a.status !== "paused" && a.status !== "removed";
 }
 
 /** Does this agent do this task, and cover the job's place? */
@@ -93,6 +106,34 @@ export async function assignJob(b: Booking, agentId: string) {
   }
 }
 
+/**
+ * Sends the job to a Service Partner: the offer goes to each of the
+ * company's managers, who accept it in the agent app and pick which staff
+ * member goes (or decline it). The first manager to answer decides.
+ */
+export async function assignJobToPartner(b: Booking, managerIds: string[]) {
+  if (!managerIds.length) throw new Error("This company has no manager yet. Make one of its team a manager in Partners.");
+  const others = b.booking_offers.filter((o) => o.response === "waiting" && !managerIds.includes(o.agent_id)).map((o) => o.id);
+  if (others.length) {
+    const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).in("id", others);
+    if (error) throw error;
+  }
+  const mins = b.tasks?.offer_reply_minutes;
+  const replyBy = mins ? new Date(Date.now() + mins * 60000).toISOString() : null;
+  const { error } = await supabase.from("booking_offers").upsert(
+    managerIds.map((agentId) => ({
+      booking_id: b.id, agent_id: agentId, sent_at: new Date().toISOString(), reply_by: replyBy,
+      response: "waiting", responded_at: null, proposed_amount: null, reason: null,
+    })),
+    { onConflict: "booking_id,agent_id" },
+  );
+  if (error) throw error;
+  if (b.status !== "offered") {
+    const { error: e2 } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "offered", p_reason: "Sent to a Service Partner by admin" });
+    if (e2) throw e2;
+  }
+}
+
 /** Takes back a waiting offer; the job goes back to "Needs an agent". */
 export async function withdrawOffer(b: Booking, offerId: string) {
   const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).eq("id", offerId);
@@ -102,6 +143,34 @@ export async function withdrawOffer(b: Booking, offerId: string) {
     const { error: e2 } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "requested", p_reason: "Offer taken back by admin" });
     if (e2) throw e2;
   }
+}
+
+/**
+ * "Not available yet": no agent or partner covers this town and task. The
+ * request is kept as an Opportunity for the team to follow up personally,
+ * and the customer is told (no_agent_found message).
+ */
+export async function markNotAvailable(b: Booking, note: string) {
+  const waiting = b.booking_offers.filter((o) => o.response === "waiting").map((o) => o.id);
+  if (waiting.length) {
+    const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).in("id", waiting);
+    if (error) throw error;
+  }
+  const { error } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "no_agent_found", p_reason: note || "Not available yet in this area" });
+  if (error) throw error;
+}
+
+/** Saves the team's follow-up on an Opportunity. */
+export async function saveFollowUp(id: string, follow_up_status: string, follow_up_note: string) {
+  const { error } = await supabase.from("bookings").update({ follow_up_status, follow_up_note: follow_up_note || null }).eq("id", id);
+  if (error) throw error;
+}
+
+/** An Opportunity we can now serve: back to "needs an agent". */
+export async function reopenOpportunity(b: Booking) {
+  const { error } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "requested", p_reason: "Agent now available: reopened by admin" });
+  if (error) throw error;
+  await saveFollowUp(b.id, "served_later", b.follow_up_note || "");
 }
 
 export async function cancelJob(b: Booking, reason: string) {
@@ -166,7 +235,132 @@ export async function updateUser(id: string, patch: Partial<Pick<UserRow, "role"
 }
 
 /** Removes a test or dummy login and everything that belongs only to it. The database refuses if money is involved. */
+/** Gives a login a new password straight away (no email). Testing-stage helper; see supabase/admin_set_password.sql. */
+export async function setUserPassword(id: string, password: string) {
+  const { error } = await supabase.rpc("admin_set_password", { p_user: id, p_password: password });
+  if (error) throw error;
+}
+
 export async function deleteUser(id: string) {
   const { error } = await supabase.rpc("admin_delete_user", { p_user: id });
   if (error) throw error;
+}
+
+// ---------------------------------------------------------------------------
+// Areas (districts and towns). Admin only: the public website no longer lists
+// them. Coverage status: not_covered | coming_soon | live.
+// ---------------------------------------------------------------------------
+
+export type CoverageStatus = "not_covered" | "coming_soon" | "live";
+export type District = { id: number; name_en: string; province: string; sort_order: number };
+export type Town = { id: number; district_id: number; name_en: string; coverage_status: CoverageStatus };
+export type AgentArea = { agent_id: string; district_id: number; town_id: number | null; agents: { full_name: string; status: string } | null };
+
+export async function loadAreas(): Promise<{ districts: District[]; towns: Town[]; agentAreas: AgentArea[] }> {
+  const [d, t, a] = await Promise.all([
+    supabase.from("districts").select("id, name_en, province, sort_order").order("sort_order").order("name_en"),
+    supabase.from("towns").select("id, district_id, name_en, coverage_status").order("name_en"),
+    supabase.from("agent_areas").select("agent_id, district_id, town_id, agents ( full_name, status )"),
+  ]);
+  if (d.error) throw d.error;
+  if (t.error) throw t.error;
+  if (a.error) throw a.error;
+  return { districts: (d.data as District[]) || [], towns: (t.data as Town[]) || [], agentAreas: (a.data as unknown as AgentArea[]) || [] };
+}
+
+export async function setTownStatus(id: number, coverage_status: CoverageStatus) {
+  const { error } = await supabase.from("towns").update({ coverage_status }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function addTown(district_id: number, name_en: string, coverage_status: CoverageStatus) {
+  const { error } = await supabase.from("towns").insert({ district_id, name_en, coverage_status });
+  if (error) throw error;
+}
+
+// ---------------------------------------------------------------------------
+// Service Partners: companies whose own staff do the jobs. Customers never
+// see the company. See supabase/service_partners.sql.
+// ---------------------------------------------------------------------------
+
+export async function loadPartners(): Promise<ServicePartner[]> {
+  const { data, error } = await supabase
+    .from("service_partners")
+    .select("*, service_partner_bank ( bank_name, branch, account_name, account_number )")
+    .order("name");
+  if (error) throw error;
+  return (data as unknown as ServicePartner[]) || [];
+}
+
+export type PartnerInput = Omit<ServicePartner, "id" | "created_at" | "service_partner_bank">;
+export type PartnerBankInput = NonNullable<ServicePartner["service_partner_bank"]>;
+
+/** Adds or updates a partner and its bank details. Returns the partner id. */
+export async function savePartner(id: string | null, p: PartnerInput, bank: PartnerBankInput): Promise<string> {
+  let pid = id;
+  if (pid) {
+    const { error } = await supabase.from("service_partners").update({ ...p, updated_at: new Date().toISOString() }).eq("id", pid);
+    if (error) throw error;
+  } else {
+    const { data, error } = await supabase.from("service_partners").insert(p).select("id").single();
+    if (error) throw error;
+    pid = (data as { id: string }).id;
+  }
+  const { error: e2 } = await supabase
+    .from("service_partner_bank")
+    .upsert({ partner_id: pid, ...bank, updated_at: new Date().toISOString() }, { onConflict: "partner_id" });
+  if (e2) throw e2;
+  return pid as string;
+}
+
+/** Puts an agent in a company (as staff or manager), or makes them independent again (partnerId null). */
+export async function setAgentPartner(agentId: string, partnerId: string | null, role: "staff" | "manager" | null) {
+  const { error } = await supabase
+    .from("agents")
+    .update({ partner_id: partnerId, partner_role: partnerId ? role ?? "staff" : null })
+    .eq("id", agentId);
+  if (error) throw error;
+}
+
+/** Number of jobs per partner (any status), for the Partners list. */
+export async function loadPartnerJobCounts(): Promise<Record<string, number>> {
+  const { data, error } = await supabase.from("bookings").select("partner_id").not("partner_id", "is", null);
+  if (error) throw error;
+  const out: Record<string, number> = {};
+  for (const r of (data as { partner_id: string }[]) || []) out[r.partner_id] = (out[r.partner_id] || 0) + 1;
+  return out;
+}
+
+/** One job on a partner's monthly statement (from agent_earnings). */
+export type StatementLine = {
+  id: string;
+  agreed_price: number;
+  commission_pct: number;
+  commission_amount: number;
+  tip: number;
+  item_reimbursement: number;
+  cancellation_share: number;
+  adjustment: number;
+  net_amount: number;
+  status: string;
+  agents: { full_name: string } | null;
+  bookings: { reference: string; status: string; scheduled_start: string; done_at: string | null; tasks: { name_en: string } | null } | null;
+};
+
+/** A partner's jobs for one month (by visit date), with what Hands Beyond owes the company. */
+export async function loadPartnerStatement(partnerId: string, month: string): Promise<StatementLine[]> {
+  const [y, m] = month.split("-").map(Number);
+  const from = new Date(Date.UTC(y, m - 1, 1)).toISOString();
+  const to = new Date(Date.UTC(y, m, 1)).toISOString();
+  const { data, error } = await supabase
+    .from("agent_earnings")
+    .select(`id, agreed_price, commission_pct, commission_amount, tip, item_reimbursement, cancellation_share, adjustment, net_amount, status,
+      agents ( full_name ),
+      bookings!inner ( reference, status, scheduled_start, done_at, tasks ( name_en ) )`)
+    .eq("partner_id", partnerId)
+    .gte("bookings.scheduled_start", from)
+    .lt("bookings.scheduled_start", to);
+  if (error) throw error;
+  const rows = (data as unknown as StatementLine[]) || [];
+  return rows.sort((a, b) => (a.bookings?.scheduled_start || "").localeCompare(b.bookings?.scheduled_start || ""));
 }

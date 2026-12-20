@@ -5,6 +5,7 @@ import { priceLabel } from "@/data/price";
 import { site } from "@/config/site";
 import { Container, PageIntro } from "@/components/PageIntro";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { EstimateNote, PriceEstimate } from "@/components/Currency";
 
 export const metadata: Metadata = {
   title: "Sample prices",
@@ -57,13 +58,17 @@ export default function Pricing() {
                   </td>
                   <td className="px-4 py-3 text-muted">{g.name}</td>
                   <td className="px-4 py-3 text-muted">{priceTypeLabel[t.priceType]}</td>
-                  <td className="px-4 py-3 text-right font-semibold">{priceLabel(t)}</td>
+                  <td className="px-4 py-3 text-right font-semibold">
+                    {priceLabel(t)}
+                    {t.priceType !== "quote" && <PriceEstimate lkr={t.price} bare className="block text-xs font-normal text-muted" />}
+                  </td>
                 </tr>
               )),
             )}
           </tbody>
         </table>
       </div>
+      <EstimateNote className="mt-3 text-sm text-muted" />
     </Container>
   );
 }

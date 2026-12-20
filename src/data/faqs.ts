@@ -10,7 +10,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Which areas do you cover?",
-    a: "We are starting in a few major cities and adding more areas as our local agent network grows. Register your interest with your area so we know where to go next.",
+    a: "We're growing our local agent network area by area. Send your request with your town and we'll confirm whether we can help. If we can't yet, someone from our team will contact you personally.",
   },
   {
     q: "How are agents screened?",
