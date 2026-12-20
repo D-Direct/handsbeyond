@@ -16,6 +16,7 @@
  *   quote    – agents send prices; no set price
  */
 
+import type { TextKey } from "@/i18n/format";
 import catalog from "./catalog.generated.json";
 
 export type PriceType = "fixed" | "hourly" | "errand" | "contract" | "plan" | "quote";
@@ -58,27 +59,23 @@ export type Group = {
   tasks: Task[];
 };
 
-export const priceTypeLabel: Record<PriceType, string> = {
-  fixed: "Fixed price",
-  hourly: "Hourly rate",
-  errand: "Fee + items",
-  contract: "Regular visits",
-  plan: "Monthly plan",
-  quote: "Get quotes",
+/** Words for these are in src/i18n/text.json: show them with t(...). */
+export const priceTypeLabel: Record<PriceType, TextKey> = {
+  fixed: "data_services.001",
+  hourly: "data_services.002",
+  errand: "data_services.003",
+  contract: "data_services.004",
+  plan: "data_services.005",
+  quote: "data_price.001",
 };
 
-export const priceTypeExplainer: Record<PriceType, string> = {
-  fixed:
-    "One price, shown upfront before you commit. The agent may suggest a different price once, with a reason; you approve it or we find another agent.",
-  hourly:
-    "You pay for the actual time, from the agent's check-in to check-out. We hold an estimate plus a small buffer, and refund anything unused.",
-  errand:
-    "You pay the agent's fee plus the cost of the items. You set a spending cap, the agent uploads receipts, and any unused money is refunded.",
-  contract:
-    "A set number of visits on a regular schedule, each with photo proof. Billed every two weeks; pause or cancel any time.",
-  plan: "A monthly plan that bundles regular visits at a lower price than booking each one separately.",
-  quote:
-    "Describe the job and up to 3 vetted agents or partners send a price. They can't see each other's prices. You only pay once you pick one.",
+export const priceTypeExplainer: Record<PriceType, TextKey> = {
+  fixed: "data_services.006",
+  hourly: "data_services.007",
+  errand: "data_services.008",
+  contract: "data_services.009",
+  plan: "data_services.010",
+  quote: "data_services.011",
 };
 
 const loaded = catalog.groups as Group[];

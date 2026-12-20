@@ -7,19 +7,22 @@ import { db } from "@/lib/supabase";
 import { createCustomer, signOut, useAuth } from "@/lib/useAuth";
 import { nextPath } from "@/lib/nextPath";
 import { goToOtherAppIfNeeded } from "@/lib/otherApps";
+import { useT } from "@/i18n/client";
+import { lp, pageLang } from "@/i18n/config";
+import type { Translator } from "@/i18n/format";
 
 type Mode = "signin" | "signup";
 /** What kind of account is being created. */
 type Kind = "customer" | "agent";
 
 /** Friendlier wording for the messages the sign-in service sends back. */
-export function authMessage(e: { message?: string } | null | undefined) {
+export function authMessage(e: { message?: string } | null | undefined, t: Translator) {
   const m = e?.message ?? "";
-  if (/invalid login credentials/i.test(m)) return "That email and password don't match. Please try again.";
-  if (/already registered|already been registered|already exists/i.test(m)) return "There's already an account with this email. Please sign in instead.";
-  if (/password/i.test(m) && /(least|short|weak)/i.test(m)) return "Please choose a longer password (at least 8 characters).";
-  if (/rate limit|too many/i.test(m)) return "Too many attempts. Please wait a minute and try again.";
-  return "Sorry, something went wrong. Please try again, or email us at " + site.email + ".";
+  if (/invalid login credentials/i.test(m)) return t("components_hb_signinform.001");
+  if (/already registered|already been registered|already exists/i.test(m)) return t("components_hb_signinform.002");
+  if (/password/i.test(m) && /(least|short|weak)/i.test(m)) return t("components_hb_signinform.003");
+  if (/rate limit|too many/i.test(m)) return t("components_hb_signinform.004");
+  return `${t("components_hb_signinform.005")} ${site.email}.`;
 }
 
 /**
@@ -32,12 +35,13 @@ export async function signInWithGoogle(next: string, asAgent = false) {
   if (asAgent) back.set("as", "agent");
   const { error } = await db().auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${window.location.origin}/account/?${back}` },
+    options: { redirectTo: `${window.location.origin}${lp(pageLang(), "/account/")}?${back}` },
   });
   return error;
 }
 
 export function SignInForm() {
+  const t = useT();
   const { ready, user } = useAuth();
   const [mode, setMode] = useState<Mode>("signin");
   const [busy, setBusy] = useState(false);
@@ -49,7 +53,7 @@ export function SignInForm() {
   // ?mode=signup opens "Create account" first; ?type=agent picks the agent account.
   // ?signout=1 comes from "Sign out" in the agent or admin app: sign out here too.
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       const q = new URLSearchParams(window.location.search);
       if (q.get("mode") === "signup") setMode("signup");
       if (q.get("type") === "agent") setKind("agent");
@@ -62,7 +66,7 @@ export function SignInForm() {
         });
       }
     }, 0);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Already signed in: go on.
@@ -98,7 +102,7 @@ export function SignInForm() {
         if (error) throw error;
         if (!data.user || !data.session) {
           // Only happens if "Confirm email" is turned on in Supabase.
-          setErr("Please check your email and click the link to confirm your address, then sign in.");
+          setErr(t("components_hb_signinform.006"));
           setBusy(false);
           return;
         }
@@ -117,7 +121,7 @@ export function SignInForm() {
       if (await goToOtherAppIfNeeded(mode === "signup" ? "/join/profile/" : undefined)) return;
       window.location.replace(nextPath());
     } catch (e2) {
-      setErr(authMessage(e2 as { message?: string }));
+      setErr(authMessage(e2 as { message?: string }, t));
       setBusy(false);
     }
   }
@@ -126,7 +130,7 @@ export function SignInForm() {
     setErr("");
     // A first-time Google user picks customer or agent on the next page; start on their choice here.
     const error = await signInWithGoogle(nextPath(), mode === "signup" && kind === "agent");
-    if (error) setErr(authMessage(error));
+    if (error) setErr(authMessage(error, t));
   }
 
   const signup = mode === "signup";
@@ -143,25 +147,23 @@ export function SignInForm() {
     <div className="form-card acct-card">
       <div className="acct-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={!signup} className={!signup ? "on" : ""} onClick={() => setMode("signin")}>
-          Sign in
+          {t("sign_in.001")}
         </button>
         <button type="button" role="tab" aria-selected={signup} className={signup ? "on" : ""} onClick={() => setMode("signup")}>
-          Create account
+          {t("components_hb_signinform.007")}
         </button>
       </div>
 
       {signup && (
         <fieldset className="acct-kind">
-          <legend>What would you like to do?</legend>
+          <legend>{t("components_hb_accountview.026")}</legend>
           <label className={kind === "customer" ? "on" : ""}>
             <input type="radio" name="kind" value="customer" checked={kind === "customer"} onChange={() => setKind("customer")} />
-            <strong>I need help</strong>
-            <span>Book visits, errands and help at home in Sri Lanka, for yourself, your family or your property.</span>
+            {t.rich("components_hb_accountview.027")}
           </label>
           <label className={kind === "agent" ? "on" : ""}>
             <input type="radio" name="kind" value="agent" checked={kind === "agent"} onChange={() => setKind("agent")} />
-            <strong>I want to work as an agent</strong>
-            <span>Earn by helping families in your area. We check and approve every agent.</span>
+            {t.rich("components_hb_accountview.028")}
           </label>
         </fieldset>
       )}
@@ -169,47 +171,45 @@ export function SignInForm() {
       {site.googleSignIn && (
         <>
           <button type="button" className="btn btn-outline acct-google" onClick={google}>
-            <span aria-hidden="true" className="acct-g">G</span> Continue with Google
+            {t.rich("components_hb_requestsignin.002", { span: (c) => <span aria-hidden="true" className="acct-g">{c}</span> })}
           </button>
-          <p className="acct-or">
-            <span>or with your email</span>
-          </p>
+          <p className="acct-or">{t.rich("components_hb_signinform.008", { span: (c) => <span>{c}</span> })}</p>
         </>
       )}
 
       <form onSubmit={onSubmit} className="form-grid acct-form" key={mode}>
         {signup && (
           <div className="field full">
-            <label htmlFor="name">Your full name</label>
-            <input id="name" name="name" type="text" autoComplete="name" required placeholder="e.g., Kasun Perera" />
+            <label htmlFor="name">{t("components_hb_accountview.014")}</label>
+            <input id="name" name="name" type="text" autoComplete="name" required placeholder={t("components_hb_agentapplyform.004")} />
           </div>
         )}
         <div className="field full">
-          <label htmlFor="email">Email address</label>
+          <label htmlFor="email">{t("components_hb_requestform.020")}</label>
           <input id="email" name="email" type="email" autoComplete="email" required placeholder="you@example.com" />
         </div>
         <div className="field full">
-          <label htmlFor="password">{signup ? "Choose a password" : "Password"}</label>
-          <input id="password" name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={signup ? 8 : undefined} placeholder={signup ? "At least 8 characters" : ""} />
+          <label htmlFor="password">{signup ? t("components_hb_signinform.009") : t("components_hb_signinform.010")}</label>
+          <input id="password" name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} required minLength={signup ? 8 : undefined} placeholder={signup ? t("components_hb_requestform.022") : ""} />
         </div>
         {signup && (
           <>
             <div className={agent ? "field full" : "field"}>
-              <label htmlFor="phone">WhatsApp number</label>
-              <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder={agent ? "e.g., +94 77 123 4567" : "+94 / +65 / +44 / +971"} />
+              <label htmlFor="phone">{t("components_hb_accountview.015")}</label>
+              <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder={agent ? "+94 77 123 4567" : "+94 / +65 / +44 / +971"} />
             </div>
             {!agent && (
               <div className="field">
-                <label htmlFor="country">Country you live in</label>
-                <input id="country" name="country" type="text" autoComplete="country-name" placeholder="e.g., Sri Lanka, Singapore, UK" />
+                <label htmlFor="country">{t("components_hb_accountview.016")}</label>
+                <input id="country" name="country" type="text" autoComplete="country-name" placeholder={t("components_hb_accountview.017")} />
               </div>
             )}
             <div className="field full">
               <label className="acct-check">
                 <input type="checkbox" name="consent" required />
                 <span>
-                  I agree that {site.name} may store these details and contact me about {agent ? "my application to become an agent" : "my requests"}, as described in the{" "}
-                  <Link href="/privacy/">privacy notice</Link>.
+                  {t("components_hb_accountview.029", { siteName: site.name })} {agent ? t("components_hb_accountview.031") : t("components_hb_accountview.032")}
+                  {t.rich("components_hb_accountview.030", { Link: (c) => <Link href={t.href("/privacy/")}>{c}</Link> })}
                 </span>
               </label>
             </div>
@@ -222,18 +222,18 @@ export function SignInForm() {
         )}
         <div className="field full">
           <button className="btn btn-primary" type="submit" disabled={busy}>
-            {busy ? "Please wait…" : agent ? "Create my agent account" : signup ? "Create my account" : "Sign in"}
+            {busy ? t("components_hb_accountview.033") : agent ? t("components_hb_accountview.034") : signup ? t("components_hb_signinform.011") : t("sign_in.001")}
           </button>
         </div>
         {agent && (
           <p className="field full acct-small">
-            Next, you&apos;ll add your details in the agent app. Your account shows as &ldquo;Pending approval&rdquo; until our team has checked them.
+            {t("components_hb_accountview.036")}
           </p>
         )}
         {!signup && (
           <p className="field full acct-small">
             <button type="button" className="acct-link" onClick={() => setForgot(true)}>
-              Forgot your password?
+              {t("components_hb_signinform.012")}
             </button>
           </p>
         )}
@@ -244,6 +244,7 @@ export function SignInForm() {
 
 /** "Forgot your password?": emails a link to /reset-password/. */
 function ForgotPassword({ onClose }: { onClose: () => void }) {
+  const t = useT();
   const [state, setState] = useState<"idle" | "busy" | "sent" | "failed">("idle");
   const [err, setErr] = useState("");
 
@@ -252,10 +253,10 @@ function ForgotPassword({ onClose }: { onClose: () => void }) {
     const email = String(new FormData(e.currentTarget).get("reset-email") || "").trim();
     setErr("");
     setState("busy");
-    const { error } = await db().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password/` });
+    const { error } = await db().auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}${lp(pageLang(), "/reset-password/")}` });
     if (!error) return setState("sent");
     if (/rate limit|too many/i.test(error.message)) {
-      setErr(authMessage(error));
+      setErr(authMessage(error, t));
       return setState("idle");
     }
     setState("failed");
@@ -263,20 +264,18 @@ function ForgotPassword({ onClose }: { onClose: () => void }) {
 
   return (
     <form className="acct-forgot" onSubmit={send}>
-      <h2 className="acct-h">Reset your password</h2>
+      <h2 className="acct-h">{t("components_hb_signinform.013")}</h2>
       {state === "sent" ? (
-        <p>
-          If there&apos;s an account with that email, we&apos;ve sent a link to choose a new password. It can take a few minutes; check your spam folder too.
-        </p>
+        <p>{t("components_hb_signinform.014")}</p>
       ) : state === "failed" ? (
         <p className="fp-err" role="alert">
-          Sorry, we couldn&apos;t send the email just now. Email us at <a href={`mailto:${site.email}`}>{site.email}</a> from the address you signed up with and we&apos;ll help you reset it.
+          {t.rich("components_hb_signinform.015", { a: (c) => <a href={`mailto:${site.email}`}>{c}</a> }, { email: site.email })}
         </p>
       ) : (
         <>
-          <p className="acct-small">Enter the email you signed up with and we&apos;ll send you a link to choose a new password.</p>
+          <p className="acct-small">{t("components_hb_signinform.016")}</p>
           <div className="field">
-            <label htmlFor="reset-email">Email address</label>
+            <label htmlFor="reset-email">{t("components_hb_requestform.020")}</label>
             <input id="reset-email" name="reset-email" type="email" autoComplete="email" required placeholder="you@example.com" />
           </div>
           {err && (
@@ -285,13 +284,13 @@ function ForgotPassword({ onClose }: { onClose: () => void }) {
             </p>
           )}
           <button className="btn btn-primary" type="submit" disabled={state === "busy"}>
-            {state === "busy" ? "Sending…" : "Email me a reset link"}
+            {state === "busy" ? t("components_interestform.018") : t("components_hb_signinform.017")}
           </button>
         </>
       )}
       <p className="acct-small">
         <button type="button" className="acct-link" onClick={onClose}>
-          Back to sign in
+          {t("components_hb_signinform.018")}
         </button>
       </p>
     </form>

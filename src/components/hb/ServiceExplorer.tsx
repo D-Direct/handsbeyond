@@ -5,9 +5,11 @@ import { useAuth } from "@/lib/useAuth";
 import { TaskRequestCard } from "./TaskRequestCard";
 import { homeCategories } from "@/data/homeServices";
 import { prefillRequest } from "@/lib/hbEvents";
+import { useT } from "@/i18n/client";
 
 /** "What do you need help with?": category buttons, task cards and the task preview. */
 export function ServiceExplorer() {
+  const t = useT();
   const [catIndex, setCatIndex] = useState(0);
   const [taskIndex, setTaskIndex] = useState(0);
   const cat = homeCategories[catIndex];
@@ -18,7 +20,7 @@ export function ServiceExplorer() {
 
   return (
     <>
-      <div className="category-tabs" role="tablist" aria-label="Categories">
+      <div className="category-tabs" role="tablist" aria-label={t("components_hb_serviceexplorer.001")}>
         {homeCategories.map((c, i) => (
           <button
             key={c.key}
@@ -40,9 +42,9 @@ export function ServiceExplorer() {
       <div className="explorer-layout">
         <div className="task-pills-wrap">
           <div className="task-pills">
-            {cat.tasks.map((t, i) => (
+            {cat.tasks.map((x, i) => (
               <button
-                key={t.title}
+                key={x.title}
                 type="button"
                 aria-pressed={i === taskIndex}
                 className={`task-pill${i === taskIndex ? " active" : ""}`}
@@ -52,9 +54,9 @@ export function ServiceExplorer() {
                 }}
               >
                 <span className="task-pill-title">
-                  {t.title} <span>→</span>
+                  {x.title} <span>→</span>
                 </span>
-                <span className="task-pill-sub">{t.sub}</span>
+                <span className="task-pill-sub">{x.sub}</span>
               </button>
             ))}
           </div>
@@ -64,7 +66,7 @@ export function ServiceExplorer() {
           <aside className="task-preview" aria-live="polite">
             <div className="eyebrow">
               {cat.label}
-              {task.comingSoon && <span className="soon-tag">Coming soon</span>}
+              {task.comingSoon && <span className="soon-tag">{t("components_comingsoon.001")}</span>}
             </div>
             <h3 id="prev-title" style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", marginTop: 6 }}>
               {task.title}
@@ -72,7 +74,7 @@ export function ServiceExplorer() {
             {asking && customer ? (
               <>
                 {task.comingSoon && (
-                  <p className="soon-note">This task is coming soon. Send your request and we&apos;ll get back to you.</p>
+                  <p className="soon-note">{t("components_hb_serviceexplorer.002")}</p>
                 )}
                 <TaskRequestCard key={task.title} task={task} onClose={() => setAsking(false)} />
               </>
@@ -83,8 +85,7 @@ export function ServiceExplorer() {
                 </p>
                 <div className="preview-meta">
                   {task.duration && <span className="meta-chip">{task.duration}</span>}
-                  <span className="meta-chip">{task.price}</span>
-                  <span className="meta-chip">📸 Start + Finish Photos</span>
+                  {t.rich("components_hb_serviceexplorer.003", { span: (c) => <span className="meta-chip">{c}</span> }, { price: t("data_homeservices.001") })}
                 </div>
                 <ul className="preview-list">
                   {task.checks.map((c) => (
@@ -92,7 +93,7 @@ export function ServiceExplorer() {
                   ))}
                 </ul>
                 {task.comingSoon && (
-                  <p className="soon-note">This task is coming soon. Drop us a message and we&apos;ll get back to you.</p>
+                  <p className="soon-note">{t("components_comingsoon.002")}</p>
                 )}
                 <a
                   className="btn btn-primary"
@@ -106,10 +107,10 @@ export function ServiceExplorer() {
                       return;
                     }
                     // New visitors: the full form below, with this task already chosen.
-                    prefillRequest({ category: cat.key, task: task.taskSlug, details: task.taskSlug ? "" : `Interested in: ${task.title} (${task.price}). ` });
+                    prefillRequest({ category: cat.key, task: task.taskSlug, details: task.taskSlug ? "" : `Interested in: ${task.title} (${t("data_homeservices.001")}). ` });
                   }}
                 >
-                  Request this task ↗
+                  {t("components_hb_serviceexplorer.004")}
                 </a>
               </>
             )}

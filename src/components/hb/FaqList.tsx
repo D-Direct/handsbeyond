@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { homeFaqs } from "@/data/homeFaqs";
 
-export function FaqList() {
+/** Home page questions, passed in already in the page's language. */
+export function FaqList({ faqs }: { faqs: { q: string; a: string }[] }) {
   const [open, setOpen] = useState<number[]>([]);
   const toggle = (i: number) => setOpen((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i]));
   return (
     <div className="faq-list">
-      {homeFaqs.map((f, i) => {
+      {faqs.map((f, i) => {
         const isOpen = open.includes(i);
         return (
           <div key={f.q} className={`faq${isOpen ? " open" : ""}`}>

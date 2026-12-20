@@ -1,20 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/i18n/client";
 
 /** "Remove" link in an edit dialog, with a second click to confirm. */
 export function RemoveButton({ what, onRemove }: { what: "person" | "place"; onRemove: () => void | Promise<void> }) {
+  const t = useT();
+  const word = t(what === "person" ? "extra_removebutton.person" : "extra_removebutton.place");
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!confirm)
     return (
       <button type="button" className="fp-remove" onClick={() => setConfirm(true)}>
-        Remove {what}
+        {t("components_hb_removebutton.001", { what: word })}
       </button>
     );
   return (
     <span className="fp-remove-confirm">
-      Remove this {what}? Past requests keep it.
+      {t("components_hb_removebutton.002", { what: word })}
       <button
         type="button"
         className="fp-remove"
@@ -28,10 +31,10 @@ export function RemoveButton({ what, onRemove }: { what: "person" | "place"; onR
           }
         }}
       >
-        {busy ? "Removing…" : "Yes, remove"}
+        {busy ? t("components_hb_removebutton.003") : t("components_hb_removebutton.004")}
       </button>
       <button type="button" className="fp-remove-no" onClick={() => setConfirm(false)}>
-        Keep
+        {t("components_hb_removebutton.005")}
       </button>
     </span>
   );

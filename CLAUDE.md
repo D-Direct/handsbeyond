@@ -45,6 +45,23 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
   `supabase/functions/publish-website/` (Deno; kept out of the website's lint
   and type checks), which starts a Cloudflare rebuild of this website.
 
+## Languages (English, Sinhala, Tamil)
+- Every visible website text lives in `src/i18n/text.json` (key → `en`, `si`, `ta`).
+  Never write English text straight into a page or component: add a key and
+  use `t("key")` (`getT(lang)` in server code, `useT()` in client code).
+  `t.rich()` handles links/bold inside a sentence (`<Link>…</Link>` tags).
+  An empty `si`/`ta` shows the English text until it is translated.
+- Pages are written once in `src/views/*.tsx` (each takes `lang`). Thin
+  wrappers render them at the English addresses (`src/app/(en)/…`) and at
+  `/si/…` and `/ta/…` (`src/app/[lang]/…`). Add a new page in both trees.
+- Links inside the site go through `t.href("/path/")` or `lp(lang, path)` so they
+  keep the visitor's language. Metadata uses `pageMeta()` (canonical + hreflang).
+- `scripts/set-html-lang.mjs` (npm `postbuild`) sets `<html lang>` on the
+  Sinhala and Tamil pages. Noto Sans Sinhala / Tamil load only on those pages.
+- The header switcher remembers the choice in the browser (`hb-lang`) and in
+  `profiles.app_language` for signed-in customers.
+- Task names and descriptions come from the database and stay in English for now.
+
 ## Brand
 - Home page, header and footer use the design variables in `src/styles/hb.css`
   (`--green`, `--gold`, `--ivory`, `--ink`, `--muted`, `--line` …).

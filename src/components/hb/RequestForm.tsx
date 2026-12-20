@@ -9,11 +9,13 @@ import { createCustomer, signOut, useAuth } from "@/lib/useAuth";
 import { db } from "@/lib/supabase";
 import { minDate, saveRequest } from "@/lib/requests";
 import { allGroups } from "@/data/services";
-import { languageLabel, nearestAgentArea } from "@/data/familyPlaces";
+import { languageLabel, nearestAgentArea, relationshipLabel } from "@/data/familyPlaces";
 import { authMessage } from "./SignInForm";
 import { REQUEST_TASK_EVENT } from "./RequestSignIn";
 import { PersonFields } from "./PersonFields";
 import { PlaceFields } from "./PlaceFields";
+import { useT } from "@/i18n/client";
+import type { TextKey } from "@/i18n/format";
 
 /**
  * Home page request form.
@@ -24,17 +26,17 @@ import { PlaceFields } from "./PlaceFields";
  */
 
 /** Options in "What do you need help with?" (task group slugs). */
-const options = [
-  ["look-after-family", "Look after family (Welfare / Hospital / Care)"],
-  ["look-after-my-home", "Look after my home (House check / Cleaning / Repairs)"],
-  ["manage-my-property", "Manage my property (Inspection / Construction / Rental)"],
-  ["run-an-errand", "Run an errand (Groceries / Medicine / Ship abroad)"],
-  ["handle-paperwork", "Handle paperwork (Land Registry / Notary / Utilities)"],
-  ["get-around", "Get around (Airport pickup / Driver for the day)"],
-  ["something-else", "Something else (tell us what you need)"],
-  ["urgent-help", "Urgent help now"],
-  ["agent", "Join as a local agent"],
-] as const;
+const options: readonly (readonly [string, TextKey])[] = [
+  ["look-after-family", "components_hb_requestform.001"],
+  ["look-after-my-home", "components_hb_requestform.002"],
+  ["manage-my-property", "components_hb_requestform.003"],
+  ["run-an-errand", "components_hb_requestform.004"],
+  ["handle-paperwork", "components_hb_requestform.005"],
+  ["get-around", "components_hb_requestform.006"],
+  ["something-else", "components_hb_requestform.007"],
+  ["urgent-help", "components_hb_requestform.008"],
+  ["agent", "components_hb_requestform.009"],
+];
 
 /** Short names used by other parts of the page, e.g. "family" -> "look-after-family". */
 const aliases: Record<string, string> = {
@@ -62,6 +64,7 @@ function findTaskBySlug(slug: string) {
 type Status = "idle" | "sending" | "done" | "error";
 
 export function RequestForm() {
+  const t = useT();
   const { ready, user, customer } = useAuth();
   const [status, setStatus] = useState<Status>("idle");
   const [errMsg, setErrMsg] = useState("");
@@ -82,7 +85,7 @@ export function RequestForm() {
 
   const isAgent = groupSlug === "agent";
   const groupTasks = allGroups.find((g) => g.slug === groupSlug)?.tasks ?? [];
-  const task = groupTasks.find((t) => t.id === taskId) ?? groupTasks[0];
+  const task = groupTasks.find((x) => x.id === taskId) ?? groupTasks[0];
   // Visitors without an account only give the minimum; the team asks for who and where later.
   const pickWhoWhere = !!user;
   const needPerson = pickWhoWhere && !!task?.needsPerson;
@@ -186,11 +189,11 @@ export function RequestForm() {
           options: { data: { name: String(f.get("name") || "").trim() } },
         });
         if (error) {
-          setErrMsg(authMessage(error));
+          setErrMsg(authMessage(error, t));
           return setStatus("error");
         }
         if (!data.user || !data.session) {
-          setErrMsg("Please check your email and click the link to confirm your address, then sign in to send your request.");
+          setErrMsg(t("components_hb_requestform.010"));
           return setStatus("error");
         }
         u = data.user;
@@ -233,15 +236,15 @@ export function RequestForm() {
   if (status === "done") {
     return (
       <div className="form-card" role="status">
-        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 400, margin: "0 0 8px" }}>Thank you{name ? `, ${name}` : ""}.</h3>
+        <h3 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 400, margin: "0 0 8px" }}>{t("components_hb_agentapplyform.002")}{name ? `, ${name}` : ""}.</h3>
         <p className="muted" style={{ margin: 0 }}>
           {isAgent ? (
-            "We've received your details and will be in touch about joining as an agent."
+            t("components_hb_requestform.011")
           ) : (
             <>
-              We&apos;ve received your request{reference ? <> (reference <b>{reference}</b>)</> : null}. We confirm availability and exact cost before anything is booked.{" "}
-              <Link href="/account/" style={{ color: "var(--green)", fontWeight: 700 }}>
-                See your requests →
+              {t.rich("extra_requestform.001", { ref: (c) => (reference ? c : null) }, { reference })}{" "}
+              <Link href={t.href("/account/")} style={{ color: "var(--green)", fontWeight: 700 }}>
+                {t("components_hb_requestform.012")}
               </Link>
             </>
           )}
@@ -252,7 +255,7 @@ export function RequestForm() {
 
   const whenField = (
     <div className="field">
-      <label htmlFor="when">Preferred date &amp; time (Sri Lanka time)</label>
+      <label htmlFor="when">{t("components_hb_requestform.013")}</label>
       <input id="when" name="when" type="datetime-local" min={minDate()} required />
     </div>
   );
@@ -268,52 +271,52 @@ export function RequestForm() {
       <div className="form-grid">
         {askAccount && ready && (
           <p className="field full req-new">
-            <b>New here?</b> Just fill in the form below. It sets up your account too.
+            {t.rich("components_hb_requestform.014")}
           </p>
         )}
         {!isAgent && ready && customer && (
           <p className="field full fp-hint" style={{ margin: 0 }}>
-            Requesting as <b>{customer.full_name}</b> ({customer.email ?? user?.email}).{" "}
+            {t.rich("components_hb_requestform.015", {}, { full_name: customer.full_name })}{customer.email ?? user?.email}).{" "}
             <button type="button" className="acct-link" onClick={() => signOut()}>
-              Not you? Sign out
+              {t("components_hb_requestform.016")}
             </button>
           </p>
         )}
         {showTask && (
           <div className="field full req-task">
-            <span className="req-task-label">Your task</span>
+            {t.rich("components_hb_requestform.017", { span: (c) => <span className="req-task-label">{c}</span> })}
             <span className="req-task-name">
               <b>{task.name}</b> · {allGroups.find((g) => g.slug === groupSlug)?.name}
             </span>
             <button type="button" className="acct-link" onClick={() => setFixedTask(false)}>
-              Change
+              {t("components_hb_requestform.018")}
             </button>
           </div>
         )}
         {!isAgent && task?.comingSoon && (
           <p className="field full soon-note" style={{ margin: 0 }}>
-            {task.name} is coming soon. Drop us a message below and we&apos;ll get back to you.
+            {t("components_hb_requestform.019", { name: task.name })}
           </p>
         )}
         {askContact && (
           <>
             <div className="field">
-              <label htmlFor="name">Your name</label>
-              <input id="name" name="name" type="text" placeholder="e.g., Kasun Perera" autoComplete="name" required />
+              <label htmlFor="name">{t("components_interestform.004")}</label>
+              <input id="name" name="name" type="text" placeholder={t("components_hb_agentapplyform.004")} autoComplete="name" required />
             </div>
             <div className="field">
-              <label htmlFor="country">Country you live in</label>
-              <input id="country" name="country" type="text" placeholder="e.g., Sri Lanka, Singapore, UK" autoComplete="country-name" />
+              <label htmlFor="country">{t("components_hb_accountview.016")}</label>
+              <input id="country" name="country" type="text" placeholder={t("components_hb_accountview.017")} autoComplete="country-name" />
             </div>
             <div className="field">
-              <label htmlFor="phone">WhatsApp number</label>
+              <label htmlFor="phone">{t("components_hb_accountview.015")}</label>
               <input id="phone" name="phone" type="tel" placeholder="+94 / +65 / +44 / +971" autoComplete="tel" required />
             </div>
             {/* New visitors: WhatsApp and date share a row, then email and password, so the button fits on screen. */}
             {!pickWhoWhere && !isAgent && whenField}
             {(isAgent || !user) && (
               <div className="field">
-                <label htmlFor="email">Email address</label>
+                <label htmlFor="email">{t("components_hb_requestform.020")}</label>
                 <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required />
               </div>
             )}
@@ -321,14 +324,14 @@ export function RequestForm() {
         )}
         {askAccount && (
           <div className="field">
-            <label htmlFor="password">Create a password</label>
-            <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" />
+            <label htmlFor="password">{t("components_hb_requestform.021")}</label>
+            <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required placeholder={t("components_hb_requestform.022")} />
           </div>
         )}
         {!showTask && (
           <>
           <div className="field">
-            <label htmlFor="category">What do you need help with?</label>
+            <label htmlFor="category">{t("home_page.028")}</label>
             <select
               id="category"
               name="category"
@@ -340,18 +343,18 @@ export function RequestForm() {
             >
               {options.map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>
           </div>
             {!isAgent && (
               <div className="field">
-                <label htmlFor="task">Which task?</label>
+                <label htmlFor="task">{t("components_hb_requestform.023")}</label>
                 <select id="task" name="task" value={task?.id ?? ""} onChange={(e) => setTaskId(Number(e.target.value))}>
-                  {groupTasks.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
+                  {groupTasks.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
                     </option>
                   ))}
                 </select>
@@ -363,19 +366,19 @@ export function RequestForm() {
           <>
             {pickWhoWhere && (
             <div className="field">
-              <label htmlFor="for-whom">Who is this for?{needPerson ? "" : " (optional)"}</label>
+              <label htmlFor="for-whom">{t("components_hb_requestform.024")}{needPerson ? "" : ` ${t("components_hb_requestform.025")}`}</label>
               <select id="for-whom" value={forId} onChange={(e) => pickPerson(e.target.value)}>
-                <option value="">Choose a person…</option>
+                <option value="">{t("components_hb_requestform.026")}</option>
                 {parties.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.full_name} ({p.relationship})
+                    {p.full_name} ({relationshipLabel(p.relationship, t)})
                   </option>
                 ))}
-                <option value="new">+ Someone new</option>
+                <option value="new">{t("components_hb_requestform.027")}</option>
               </select>
               {person && (
                 <small className="muted">
-                  {person.phone} · {languageLabel[person.preferred_language]}
+                  {person.phone} · {t(languageLabel[person.preferred_language])}
                 </small>
               )}
             </div>
@@ -385,7 +388,7 @@ export function RequestForm() {
               <div className="field full fp-inline">
                 <PersonFields
                   places={places}
-                  saveLabel="Add this person"
+                  saveLabel={t("components_hb_requestform.028")}
                   onCancel={() => setForId("")}
                   onSave={async (p) => {
                     const np = await addParty(p);
@@ -397,24 +400,24 @@ export function RequestForm() {
             )}
             {pickWhoWhere && (
             <div className="field full">
-              <label htmlFor="where">Where should the agent go?{needPlace ? "" : " (optional)"}</label>
+              <label htmlFor="where">{t("components_hb_requestform.029")}{needPlace ? "" : ` ${t("components_hb_requestform.025")}`}</label>
               <select id="where" value={atId} onChange={(e) => setAtId(e.target.value)}>
-                <option value="">Choose a place…</option>
+                <option value="">{t("components_hb_requestform.030")}</option>
                 {places.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.label}: {l.address_line}
                   </option>
                 ))}
-                <option value="new">+ A new place (drop a map pin)</option>
+                <option value="new">{t("components_hb_requestform.031")}</option>
               </select>
-              {place && <small className="muted">📍 Pinned · {nearestAgentArea(place)}</small>}
+              {place && <small className="muted">{t("components_hb_requestform.032", { area: nearestAgentArea(place, t) })}</small>}
             </div>
             )}
             {pickWhoWhere && atId === "new" && (
               <div className="field full fp-inline">
                 <PlaceFields
                   others={places}
-                  saveLabel="Add this place"
+                  saveLabel={t("components_hb_requestform.033")}
                   onCancel={() => setAtId("")}
                   onSave={async (p) => setAtId((await addPlace(p)).id)}
                 />
@@ -422,22 +425,26 @@ export function RequestForm() {
             )}
             {pickErr && ((needPerson && !person) || (needPlace && !place)) && (
               <p className="field full fp-err" role="alert">
-                Please choose {needPerson && !person ? "who this is for" : ""}
-                {needPerson && !person && needPlace && !place ? " and " : ""}
-                {needPlace && !place ? "where the agent should go" : ""}.
+                {t("components_hb_requestform.034")} {needPerson && !person ? t("components_hb_requestform.035") : ""}
+                {needPerson && !person && needPlace && !place ? t("extra_requestform.002") : ""}
+                {needPlace && !place ? t("components_hb_requestform.036") : ""}.
               </p>
             )}
             {customer && (
               <p className="field full fp-hint" style={{ marginTop: -6 }}>
-                <Link href="/family-and-places/" style={{ color: "var(--green)", fontWeight: 700 }}>
-                  Manage Family &amp; Places →
-                </Link>
+                {t.rich("components_hb_requestform.037", {
+                  Link: (c) => (
+                    <Link href={t.href("/family-and-places/")} style={{ color: "var(--green)", fontWeight: 700 }}>
+                      {c}
+                    </Link>
+                  ),
+                })}
               </p>
             )}
           </>
         )}
         <div className="field full">
-          <label htmlFor="details">{isAgent ? "Tell us about yourself (optional)" : "Task details"}</label>
+          <label htmlFor="details">{isAgent ? t("components_hb_agentapplyform.008") : t("components_hb_requestform.038")}</label>
           <textarea
             id="details"
             name="details"
@@ -445,8 +452,8 @@ export function RequestForm() {
             rows={isAgent || pickWhoWhere ? 4 : 3}
             placeholder={
               isAgent || pickWhoWhere
-                ? "Tell us who or what needs attention, and whether this is urgent, one-off, or monthly..."
-                : "Who is it for, and where should we go? Or leave it blank and our team will contact you for the details."
+                ? t("components_hb_requestform.039")
+                : t("components_hb_requestform.040")
             }
           />
         </div>
@@ -454,27 +461,40 @@ export function RequestForm() {
         <div className="field full">
           <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontWeight: 400, fontSize: "0.85rem", color: "var(--muted)" }}>
             <input type="checkbox" name="consent" required style={{ marginTop: 3, width: 16, height: 16, accentColor: "var(--green)" }} />
-            <span>
-              I agree that {site.name} may contact me about this and store these details as described in the{" "}
-              <Link href="/privacy/" style={{ color: "var(--green)", textDecoration: "underline" }}>
-                privacy notice
-              </Link>
-              .
-            </span>
+            {t.rich(
+              "components_hb_requestform.041",
+              {
+                span: (c) => <span>{c}</span>,
+                Link: (c) => (
+                  <Link href={t.href("/privacy/")} style={{ color: "var(--green)", textDecoration: "underline" }}>
+                    {c}
+                  </Link>
+                ),
+              },
+              { siteName: site.name },
+            )}
           </label>
         </div>
         <div className="field full">
           <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
-            {status === "sending" ? "Sending…" : "Send request & get quote ↗"}
+            {status === "sending" ? t("components_interestform.018") : t("components_hb_requestform.043")}
           </button>
-          <small className="muted" style={{ textAlign: "center", marginTop: 4 }}>
-            No payment required now · We confirm availability and exact cost first.
-          </small>
+          {t.rich("components_hb_requestform.042", {
+            small: (c) => (
+              <small className="muted" style={{ textAlign: "center", marginTop: 4 }}>
+                {c}
+              </small>
+            ),
+          })}
           {status === "error" && (
             <p role="alert" style={{ color: "var(--urgent)", fontSize: "0.88rem", margin: "6px 0 0", textAlign: "center" }}>
               {errMsg || (
                 <>
-                  Sorry, that didn&apos;t go through. Please try again, or email us at <a href={`mailto:${site.email}`} style={{ textDecoration: "underline" }}>{site.email}</a>.
+                  {t.rich(
+                    "components_interestform.020",
+                    { a: (c) => <a href={`mailto:${site.email}`} style={{ textDecoration: "underline" }}>{c}</a> },
+                    { email: site.email },
+                  )}
                 </>
               )}
             </p>

@@ -9,6 +9,8 @@ import { createCustomer, refreshCustomer, signOut, useAuth, type Customer } from
 import { nextPath } from "@/lib/nextPath";
 import { goToOtherAppIfNeeded } from "@/lib/otherApps";
 import { CurrencyPicker } from "@/components/Currency";
+import { useT } from "@/i18n/client";
+import type { TextKey, Translator } from "@/i18n/format";
 
 type Booking = {
   id: string;
@@ -22,25 +24,26 @@ type Booking = {
 };
 
 /** Plain-English booking status (database enum booking_status). */
-const statusLabel: Record<string, string> = {
-  requested: "Request received",
-  offered: "Finding an agent",
-  awaiting_customer: "Waiting for you",
-  confirmed: "Confirmed",
-  on_the_way: "Agent on the way",
-  in_progress: "In progress",
-  done: "Done",
-  closed: "Closed",
-  disputed: "Under review",
-  cancelled: "Cancelled",
-  no_agent_found: "Not available yet",
+const statusLabel: Record<string, TextKey> = {
+  requested: "components_hb_accountview.001",
+  offered: "components_hb_accountview.002",
+  awaiting_customer: "components_hb_accountview.003",
+  confirmed: "components_hb_accountview.004",
+  on_the_way: "components_hb_accountview.005",
+  in_progress: "components_hb_accountview.006",
+  done: "components_hb_accountview.007",
+  closed: "components_hb_accountview.008",
+  disputed: "components_hb_accountview.009",
+  cancelled: "components_hb_accountview.010",
+  no_agent_found: "components_hb_accountview.011",
 };
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" }) + " (Sri Lanka time)";
+const when = (iso: string, t: Translator) =>
+  `${t.date(iso, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} ${t("components_hb_accountview.012")}`;
 
 /** Name, WhatsApp number and country. Used for first-time details and for edits. */
 function DetailsForm({ initial, onDone, submitLabel }: { initial: Partial<Customer>; onDone: (d: { full_name: string; phone: string; country: string }) => Promise<void>; submitLabel: string }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -55,23 +58,23 @@ function DetailsForm({ initial, onDone, submitLabel }: { initial: Partial<Custom
         country: String(f.get("country") || "").trim(),
       });
     } catch {
-      setErr(`Sorry, that didn't save. Please try again, or email us at ${site.email}.`);
+      setErr(t("components_hb_accountview.013", { email: site.email }));
     }
     setBusy(false);
   }
   return (
     <form onSubmit={onSubmit} className="form-grid acct-form">
       <div className="field full">
-        <label htmlFor="name">Your full name</label>
+        <label htmlFor="name">{t("components_hb_accountview.014")}</label>
         <input id="name" name="name" defaultValue={initial.full_name ?? ""} autoComplete="name" required />
       </div>
       <div className="field">
-        <label htmlFor="phone">WhatsApp number</label>
+        <label htmlFor="phone">{t("components_hb_accountview.015")}</label>
         <input id="phone" name="phone" type="tel" defaultValue={initial.phone ?? ""} autoComplete="tel" required placeholder="+94 / +65 / +44 / +971" />
       </div>
       <div className="field">
-        <label htmlFor="country">Country you live in</label>
-        <input id="country" name="country" defaultValue={initial.country ?? ""} autoComplete="country-name" placeholder="e.g., Sri Lanka, Singapore, UK" />
+        <label htmlFor="country">{t("components_hb_accountview.016")}</label>
+        <input id="country" name="country" defaultValue={initial.country ?? ""} autoComplete="country-name" placeholder={t("components_hb_accountview.017")} />
       </div>
       {err && (
         <p className="field full fp-err" role="alert">
@@ -80,7 +83,7 @@ function DetailsForm({ initial, onDone, submitLabel }: { initial: Partial<Custom
       )}
       <div className="field full">
         <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? "Saving…" : submitLabel}
+          {busy ? t("components_hb_accountview.018") : submitLabel}
         </button>
       </div>
     </form>
@@ -93,6 +96,7 @@ function DetailsForm({ initial, onDone, submitLabel }: { initial: Partial<Custom
  * else picks "need help" or "work as an agent", like email sign-up.
  */
 function FinishSetup({ user }: { user: User }) {
+  const t = useT();
   const [checked, setChecked] = useState(false);
   // ?as=agent: they chose "work as an agent" before signing in with Google.
   const [kind, setKind] = useState<"customer" | "agent">(() =>
@@ -111,7 +115,7 @@ function FinishSetup({ user }: { user: User }) {
     };
   }, []);
 
-  if (!checked) return <p className="muted">Loading…</p>;
+  if (!checked) return <p className="muted">{t("components_hb_accountview.019")}</p>;
 
   const meta = user.user_metadata as { full_name?: string; name?: string };
   const agent = kind === "agent";
@@ -133,51 +137,51 @@ function FinishSetup({ user }: { user: User }) {
       }
       await createCustomer(user, { full_name, phone, country: String(f.get("country") || "").trim() });
       const next = nextPath("/account/");
-      if (next !== "/account/") window.location.replace(next);
+      if (next !== t.href("/account/")) window.location.replace(next);
     } catch {
-      setErr(`Sorry, that didn't save. Please try again, or email us at ${site.email}.`);
+      setErr(t("components_hb_accountview.013", { email: site.email }));
       setBusy(false);
     }
   }
 
   return (
     <div className="form-card acct-card">
-      <h2 className="acct-h">Finish setting up your account</h2>
-      <p className="muted">Signed in as {user.email}. We just need a few details so {agent ? "our team" : "agents and our team"} can reach you.</p>
+      <h2 className="acct-h">{t("components_hb_accountview.021")}</h2>
+      <p className="muted">
+        {t("components_hb_accountview.022", { email: user.email ?? "" })} {agent ? t("components_hb_accountview.024") : t("components_hb_accountview.025")} {t("components_hb_accountview.023")}
+      </p>
       <fieldset className="acct-kind">
-        <legend>What would you like to do?</legend>
+        <legend>{t("components_hb_accountview.026")}</legend>
         <label className={!agent ? "on" : ""}>
           <input type="radio" name="kind" value="customer" checked={!agent} onChange={() => setKind("customer")} />
-          <strong>I need help</strong>
-          <span>Book visits, errands and help at home in Sri Lanka, for yourself, your family or your property.</span>
+          {t.rich("components_hb_accountview.027")}
         </label>
         <label className={agent ? "on" : ""}>
           <input type="radio" name="kind" value="agent" checked={agent} onChange={() => setKind("agent")} />
-          <strong>I want to work as an agent</strong>
-          <span>Earn by helping families in your area. We check and approve every agent.</span>
+          {t.rich("components_hb_accountview.028")}
         </label>
       </fieldset>
       <form onSubmit={onSubmit} className="form-grid acct-form">
         <div className="field full">
-          <label htmlFor="name">Your full name</label>
+          <label htmlFor="name">{t("components_hb_accountview.014")}</label>
           <input id="name" name="name" defaultValue={meta.full_name ?? meta.name ?? ""} autoComplete="name" required />
         </div>
         <div className={agent ? "field full" : "field"}>
-          <label htmlFor="phone">WhatsApp number</label>
-          <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder={agent ? "e.g., +94 77 123 4567" : "+94 / +65 / +44 / +971"} />
+          <label htmlFor="phone">{t("components_hb_accountview.015")}</label>
+          <input id="phone" name="phone" type="tel" autoComplete="tel" required placeholder={agent ? "+94 77 123 4567" : "+94 / +65 / +44 / +971"} />
         </div>
         {!agent && (
           <div className="field">
-            <label htmlFor="country">Country you live in</label>
-            <input id="country" name="country" autoComplete="country-name" placeholder="e.g., Sri Lanka, Singapore, UK" />
+            <label htmlFor="country">{t("components_hb_accountview.016")}</label>
+            <input id="country" name="country" autoComplete="country-name" placeholder={t("components_hb_accountview.017")} />
           </div>
         )}
         <div className="field full">
           <label className="acct-check">
             <input type="checkbox" name="consent" required />
             <span>
-              I agree that {site.name} may store these details and contact me about {agent ? "my application to become an agent" : "my requests"}, as described in the{" "}
-              <Link href="/privacy/">privacy notice</Link>.
+              {t("components_hb_accountview.029", { siteName: site.name })} {agent ? t("components_hb_accountview.031") : t("components_hb_accountview.032")}
+              {t.rich("components_hb_accountview.030", { Link: (c) => <Link href={t.href("/privacy/")}>{c}</Link> })}
             </span>
           </label>
         </div>
@@ -188,12 +192,12 @@ function FinishSetup({ user }: { user: User }) {
         )}
         <div className="field full">
           <button className="btn btn-primary" type="submit" disabled={busy}>
-            {busy ? "Please wait…" : agent ? "Create my agent account" : "Save and continue"}
+            {busy ? t("components_hb_accountview.033") : agent ? t("components_hb_accountview.034") : t("components_hb_accountview.035")}
           </button>
         </div>
         {agent && (
           <p className="field full acct-small">
-            Next, you&apos;ll add your details in the agent app. Your account shows as &ldquo;Pending approval&rdquo; until our team has checked them.
+            {t("components_hb_accountview.036")}
           </p>
         )}
       </form>
@@ -203,6 +207,7 @@ function FinishSetup({ user }: { user: User }) {
 
 /** The signed-in customer's requests (My account and My Requests pages). */
 export function RequestsList({ customerId }: { customerId: string }) {
+  const t = useT();
   const [bookings, setBookings] = useState<Booking[] | null>(null);
 
   useEffect(() => {
@@ -218,32 +223,36 @@ export function RequestsList({ customerId }: { customerId: string }) {
     <section className="form-card acct-card" aria-labelledby="acct-requests">
       <div className="acct-head">
         <h2 id="acct-requests" className="acct-h">
-          Your requests
+          {t("components_hb_accountview.038")}
         </h2>
-        <Link className="btn btn-primary btn-sm" href="/#services">
-          New request ↗
-        </Link>
+        {t.rich("components_hb_accountview.037", {
+          Link: (c) => (
+            <Link className="btn btn-primary btn-sm" href={t.href("/#services")}>
+              {c}
+            </Link>
+          ),
+        })}
       </div>
       {bookings === null ? (
-        <p className="muted">Loading…</p>
+        <p className="muted">{t("components_hb_accountview.019")}</p>
       ) : bookings.length === 0 ? (
-        <p className="muted">No requests yet.</p>
+        <p className="muted">{t("components_hb_accountview.039")}</p>
       ) : (
         <ul className="acct-list">
           {bookings.map((b) => (
             <li key={b.id}>
-              <Link className="acct-job-link" href={`/account/job/?id=${b.id}`}>
-                <b>{b.tasks?.name_en ?? "Request"}</b>
+              <Link className="acct-job-link" href={t.href(`/account/job/?id=${b.id}`)}>
+                <b>{b.tasks?.name_en ?? t("components_hb_accountview.040")}</b>
               </Link>
-              {b.is_urgent && <span className="fp-tag warn">Urgent</span>}
-              <span className="fp-tag">{statusLabel[b.status] ?? b.status}</span>
+              {b.is_urgent && <span className="fp-tag warn">{t("components_hb_accountview.041")}</span>}
+              <span className="fp-tag">{statusLabel[b.status] ? t(statusLabel[b.status]) : b.status}</span>
               <span className="fp-sub">
-                {b.reference} · {when(b.scheduled_start)}
-                {b.receiving_parties ? ` · for ${b.receiving_parties.full_name}` : ""}
-                {b.places ? ` · at ${b.places.label}` : ""}
+                {b.reference} · {when(b.scheduled_start, t)}
+                {b.receiving_parties ? ` ${t("components_hb_accountview.042", { full_name: b.receiving_parties.full_name })}` : ""}
+                {b.places ? ` ${t("components_hb_accountview.043", { label: b.places.label })}` : ""}
               </span>
-              <Link className="acct-link acct-job-open" href={`/account/job/?id=${b.id}`}>
-                {b.status === "awaiting_customer" || b.status === "done" ? "Answer now →" : "View →"}
+              <Link className="acct-link acct-job-open" href={t.href(`/account/job/?id=${b.id}`)}>
+                {b.status === "awaiting_customer" || b.status === "done" ? t("components_hb_accountview.044") : t("components_hb_accountview.045")}
               </Link>
             </li>
           ))}
@@ -255,49 +264,64 @@ export function RequestsList({ customerId }: { customerId: string }) {
 
 /** My Requests page: only the requests list, for signed-in customers. */
 export function MyRequestsView() {
+  const t = useT();
   const { ready, user, customer } = useAuth();
-  if (!ready) return <p className="muted">Loading…</p>;
+  if (!ready) return <p className="muted">{t("components_hb_accountview.019")}</p>;
   if (!user)
     return (
       <div className="form-card acct-card">
-        <p style={{ marginTop: 0 }}>Please sign in to see your requests.</p>
-        <Link className="btn btn-primary" href="/sign-in/?next=/my-requests/">
-          Sign in or create an account
-        </Link>
+        <p style={{ marginTop: 0 }}>{t("components_hb_accountview.047")}</p>
+        {t.rich("components_hb_accountview.046", {
+          Link: (c) => (
+            <Link className="btn btn-primary" href={t.href(`/sign-in/?next=${t.href("/my-requests/")}`)}>
+              {c}
+            </Link>
+          ),
+        })}
       </div>
     );
   // Account not finished yet (e.g. first Google sign-in): finish it on My account.
   if (!customer)
     return (
       <div className="form-card acct-card">
-        <p style={{ marginTop: 0 }}>Please finish setting up your account first.</p>
-        <Link className="btn btn-primary" href="/account/">
-          Go to My account
-        </Link>
+        <p style={{ marginTop: 0 }}>{t("components_hb_accountview.049")}</p>
+        {t.rich("components_hb_accountview.048", {
+          Link: (c) => (
+            <Link className="btn btn-primary" href={t.href("/account/")}>
+              {c}
+            </Link>
+          ),
+        })}
       </div>
     );
   return <RequestsList customerId={customer.id} />;
 }
 
 export function AccountView() {
+  const t = useT();
+  const home = t.href("/account/");
   const { ready, user, customer } = useAuth();
   const [editing, setEditing] = useState(false);
 
   // Back from Google sign-in with somewhere to go (e.g. a task request): carry on there.
-  const next = typeof window === "undefined" ? "/account/" : nextPath("/account/");
+  const next = typeof window === "undefined" ? home : nextPath("/account/");
   useEffect(() => {
-    if (customer && next !== "/account/") window.location.replace(next);
-  }, [customer, next]);
+    if (customer && next !== home) window.location.replace(next);
+  }, [customer, next, home]);
 
-  if (!ready || (customer && next !== "/account/")) return <p className="muted">Loading…</p>;
+  if (!ready || (customer && next !== home)) return <p className="muted">{t("components_hb_accountview.019")}</p>;
 
   if (!user)
     return (
       <div className="form-card acct-card">
-        <p style={{ marginTop: 0 }}>Please sign in to see your account.</p>
-        <Link className="btn btn-primary" href="/sign-in/?next=/account/">
-          Sign in or create an account
-        </Link>
+        <p style={{ marginTop: 0 }}>{t("components_hb_accountview.050")}</p>
+        {t.rich("components_hb_accountview.046", {
+          Link: (c) => (
+            <Link className="btn btn-primary" href={t.href(`/sign-in/?next=${home}`)}>
+              {c}
+            </Link>
+          ),
+        })}
       </div>
     );
 
@@ -309,18 +333,18 @@ export function AccountView() {
       <section className="form-card acct-card" aria-labelledby="acct-details">
         <div className="acct-head">
           <h2 id="acct-details" className="acct-h">
-            Your details
+            {t("components_hb_accountview.051")}
           </h2>
           {!editing && (
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditing(true)}>
-              Edit
+              {t("components_hb_accountview.052")}
             </button>
           )}
         </div>
         {editing ? (
           <DetailsForm
             initial={customer}
-            submitLabel="Save changes"
+            submitLabel={t("components_hb_accountview.053")}
             onDone={async (d) => {
               const { error } = await db()
                 .from("customers")
@@ -333,34 +357,38 @@ export function AccountView() {
           />
         ) : (
           <dl className="acct-dl">
-            <dt>Name</dt>
+            <dt>{t("components_hb_accountview.054")}</dt>
             <dd>{customer.full_name}</dd>
-            <dt>Email</dt>
+            <dt>{t("components_interestform.005")}</dt>
             <dd>{customer.email ?? user.email}</dd>
             <dt>WhatsApp</dt>
             <dd>{customer.phone || "—"}</dd>
-            <dt>Lives in</dt>
+            <dt>{t("components_hb_accountview.055")}</dt>
             <dd>{customer.country || "—"}</dd>
-            <dt>Show prices in</dt>
+            <dt>{t("components_currency.002")}</dt>
             <dd>
               <CurrencyPicker id="currency-account" />{" "}
-              <span className="muted" style={{ fontSize: "0.85rem" }}>Prices are charged in LKR; other currencies show an estimate.</span>
+              {t.rich("components_hb_accountview.056", { span: (c) => <span className="muted" style={{ fontSize: "0.85rem" }}>{c}</span> })}
             </dd>
           </dl>
         )}
         <div className="fp-actions" style={{ justifyContent: "flex-start" }}>
-          <Link className="btn btn-outline btn-sm" href="/family-and-places/">
-            Family &amp; Places →
-          </Link>
+          {t.rich("components_hb_accountview.057", {
+            Link: (c) => (
+              <Link className="btn btn-outline btn-sm" href={t.href("/family-and-places/")}>
+                {c}
+              </Link>
+            ),
+          })}
           <button
             type="button"
             className="btn btn-outline btn-sm"
             onClick={async () => {
               await signOut();
-              window.location.replace("/");
+              window.location.replace(t.href("/"));
             }}
           >
-            Sign out
+            {t("components_hb_accountview.058")}
           </button>
         </div>
       </section>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RemoveButton } from "./RemoveButton";
 import { MapPicker, type LatLng } from "./MapPicker";
 import { nearestAgentArea, placeTypeLabel, type Place, type PlaceType } from "@/data/familyPlaces";
+import { useT } from "@/i18n/client";
 
 type NewPlace = Omit<Place, "id">;
 
@@ -17,7 +18,7 @@ export function PlaceFields({
   onSave,
   onCancel,
   onRemove,
-  saveLabel = "Save place",
+  saveLabel,
 }: {
   others: Place[];
   initial?: NewPlace;
@@ -27,6 +28,7 @@ export function PlaceFields({
   onRemove?: () => void | Promise<void>;
   saveLabel?: string;
 }) {
+  const t = useT();
   const [label, setLabel] = useState(initial?.label ?? "");
   const [type, setType] = useState<PlaceType>(initial?.place_type ?? "home");
   const [addr, setAddr] = useState(initial?.address_line ?? "");
@@ -49,27 +51,27 @@ export function PlaceFields({
     <div className="fp-fields">
       <div className="form-grid">
         <div className="field">
-          <label htmlFor="nl-label">Label</label>
-          <input id="nl-label" placeholder="e.g. Parents' home" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <label htmlFor="nl-label">{t("components_hb_placefields.002")}</label>
+          <input id="nl-label" placeholder={t("components_hb_placefields.003")} value={label} onChange={(e) => setLabel(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="nl-type">Type</label>
+          <label htmlFor="nl-type">{t("components_hb_placefields.004")}</label>
           <select id="nl-type" value={type} onChange={(e) => setType(e.target.value as PlaceType)}>
-            {(Object.keys(placeTypeLabel) as PlaceType[]).map((t) => (
-              <option key={t} value={t}>
-                {placeTypeLabel[t]}
+            {(Object.keys(placeTypeLabel) as PlaceType[]).map((pt) => (
+              <option key={pt} value={pt}>
+                {t(placeTypeLabel[pt])}
               </option>
             ))}
           </select>
         </div>
         <div className="field full">
-          <label htmlFor="nl-addr">Address</label>
-          <input id="nl-addr" placeholder="House no, road, town" value={addr} onChange={(e) => setAddr(e.target.value)} />
+          <label htmlFor="nl-addr">{t("components_hb_placefields.005")}</label>
+          <input id="nl-addr" placeholder={t("components_hb_placefields.006")} value={addr} onChange={(e) => setAddr(e.target.value)} />
         </div>
         <div className="field full">
-          <span className="fp-label">
-            Map pin <span className="fp-hint-inline">(search, or tap the map where the agent should go; drag the pin to adjust)</span>
-          </span>
+          {t.rich("components_hb_placefields.007", {
+            span: (c, i) => (i === 0 ? <span className="fp-label">{c}</span> : <span className="fp-hint-inline">{c}</span>),
+          })}
           <MapPicker
             value={pin}
             onChange={setPin}
@@ -77,25 +79,25 @@ export function PlaceFields({
             others={others.map((o) => ({ lat: o.lat, lng: o.lng }))}
           />
           <div className="fp-mapinfo">
-            <span>{pin ? `Pin: ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}` : "No pin yet"}</span>
-            {pin && <span>{nearestAgentArea(pin)} (straight line)</span>}
+            <span>{pin ? t("extra_placefields.pin", { lat: pin.lat.toFixed(5), lng: pin.lng.toFixed(5) }) : t("components_hb_placefields.008")}</span>
+            {pin && <span>{t("components_hb_placefields.009", { area: nearestAgentArea(pin, t) })}</span>}
           </div>
         </div>
         <div className="field full">
-          <label htmlFor="nl-land">Landmarks / directions for the agent</label>
-          <textarea id="nl-land" rows={2} placeholder="e.g. Blue gate after the temple" value={landmarks} onChange={(e) => setLandmarks(e.target.value)} />
+          <label htmlFor="nl-land">{t("components_hb_placefields.010")}</label>
+          <textarea id="nl-land" rows={2} placeholder={t("components_hb_placefields.011")} value={landmarks} onChange={(e) => setLandmarks(e.target.value)} />
         </div>
       </div>
-      {err && <p className="fp-err">Please add a label, an address and a map pin.</p>}
+      {err && <p className="fp-err">{t("components_hb_placefields.012")}</p>}
       <div className="fp-actions">
         {onRemove && <RemoveButton what="place" onRemove={onRemove} />}
         {onCancel && (
           <button type="button" className="btn btn-outline btn-sm" onClick={onCancel}>
-            Cancel
+            {t("components_hb_personfields.011")}
           </button>
         )}
         <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={busy}>
-          {busy ? "Saving…" : saveLabel}
+          {busy ? t("components_hb_accountview.018") : (saveLabel ?? t("components_hb_placefields.001"))}
         </button>
       </div>
     </div>

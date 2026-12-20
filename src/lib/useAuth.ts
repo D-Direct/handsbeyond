@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { User } from "@supabase/supabase-js";
 import { db } from "./supabase";
 import { adoptSavedCurrency } from "./currency";
+import { LANG_STORAGE_KEY, lp, splitLangPath } from "@/i18n/config";
 
 /** The signed-in customer's row in the `customers` table. */
 export type Customer = {
@@ -50,6 +51,26 @@ async function loadCustomer(user: User | null) {
   const customer = (data as Customer | null) ?? kept;
   if (customer?.preferred_currency) adoptSavedCurrency(customer.preferred_currency);
   set({ ready: true, user, customer });
+  void adoptSavedLanguage(user.id);
+}
+
+/**
+ * First sign-in on this browser: if the account saved Sinhala or Tamil,
+ * remember it here and open this page in that language. A choice already
+ * made in this browser wins.
+ */
+async function adoptSavedLanguage(userId: string) {
+  try {
+    if (window.localStorage.getItem(LANG_STORAGE_KEY)) return;
+    const { data } = await db().from("profiles").select("app_language").eq("id", userId).maybeSingle();
+    const saved = (data as { app_language?: string } | null)?.app_language;
+    if (saved !== "si" && saved !== "ta") return;
+    window.localStorage.setItem(LANG_STORAGE_KEY, saved);
+    const { lang, path } = splitLangPath(window.location.pathname);
+    if (lang !== saved) window.location.replace(lp(saved, path) + window.location.search + window.location.hash);
+  } catch {
+    /* private mode or offline: stay on this page */
+  }
 }
 
 function start() {

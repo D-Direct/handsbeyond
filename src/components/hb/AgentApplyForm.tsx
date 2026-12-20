@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { db } from "@/lib/supabase";
+import { useT } from "@/i18n/client";
 
 /**
  * Short "become an agent" form for the recruitment campaign (/apply/),
@@ -15,6 +16,7 @@ import { db } from "@/lib/supabase";
 type Status = "idle" | "sending" | "done" | "error";
 
 export function AgentApplyForm() {
+  const t = useT();
   const [status, setStatus] = useState<Status>("idle");
   const [name, setName] = useState("");
 
@@ -50,10 +52,11 @@ export function AgentApplyForm() {
     return (
       <div className="form-card" role="status">
         <h2 style={{ fontFamily: "var(--serif)", fontSize: "1.6rem", fontWeight: 400, margin: "0 0 8px" }}>
-          Thank you{name ? `, ${name}` : ""}.
+          {t("components_hb_agentapplyform.002")}
+          {name ? `, ${name}` : ""}.
         </h2>
         <p className="muted" style={{ margin: 0 }}>
-          We&apos;ve received your details. Our team will contact you on WhatsApp about joining Hands Beyond as an agent.
+          {t("components_hb_agentapplyform.003")}
         </p>
       </div>
     );
@@ -62,40 +65,37 @@ export function AgentApplyForm() {
   return (
     <form className="form-card apply-form" onSubmit={onSubmit}>
       <div className="field">
-        <label htmlFor="ap-name">Your name</label>
-        <input id="ap-name" name="name" required maxLength={200} autoComplete="name" placeholder="e.g., Kasun Perera" />
+        <label htmlFor="ap-name">{t("components_interestform.004")}</label>
+        <input id="ap-name" name="name" required maxLength={200} autoComplete="name" placeholder={t("components_hb_agentapplyform.004")} />
       </div>
       <div className="field">
-        <label htmlFor="ap-phone">WhatsApp number</label>
-        <input id="ap-phone" name="phone" type="tel" required maxLength={50} autoComplete="tel" inputMode="tel" placeholder="07X XXX XXXX" />
+        <label htmlFor="ap-phone">{t("components_hb_accountview.015")}</label>
+        <input id="ap-phone" name="phone" type="tel" required maxLength={50} autoComplete="tel" inputMode="tel" placeholder={t("components_hb_agentapplyform.005")} />
       </div>
       <div className="field">
-        <label htmlFor="ap-area">Your town or area</label>
-        <input id="ap-area" name="area" required maxLength={200} placeholder="e.g., Kandy, Galle, Negombo" />
+        <label htmlFor="ap-area">{t("components_interestform.009")}</label>
+        <input id="ap-area" name="area" required maxLength={200} placeholder={t("components_hb_agentapplyform.006")} />
       </div>
       <div className="field">
-        <label htmlFor="ap-email">Email (optional)</label>
+        <label htmlFor="ap-email">{t("components_hb_agentapplyform.007")}</label>
         <input id="ap-email" name="email" type="email" maxLength={320} autoComplete="email" placeholder="you@example.com" />
       </div>
       <div className="field">
-        <label htmlFor="ap-about">Tell us about yourself (optional)</label>
-        <textarea id="ap-about" name="about" rows={3} maxLength={4000} placeholder="Your work experience, languages you speak, if you have a bike or car…" />
+        <label htmlFor="ap-about">{t("components_hb_agentapplyform.008")}</label>
+        <textarea id="ap-about" name="about" rows={3} maxLength={4000} placeholder={t("components_hb_agentapplyform.009")} />
       </div>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: "none" }} />
       <label className="apply-consent">
         <input type="checkbox" name="consent" required />
-        <span>
-          I agree that Hands Beyond may contact me and store these details as described in the{" "}
-          <Link href="/privacy/">privacy notice</Link>.
-        </span>
+        {t.rich("components_hb_agentapplyform.010", { span: (c) => <span>{c}</span>, Link: (c) => <Link href={t.href("/privacy/")}>{c}</Link> })}
       </label>
       {status === "error" && (
         <p className="fp-err" role="alert" style={{ margin: 0 }}>
-          Sorry, that didn&apos;t send. Please check your details and try again.
+          {t("components_hb_agentapplyform.011")}
         </p>
       )}
       <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
-        {status === "sending" ? "Sending…" : "Register my interest"}
+        {status === "sending" ? t("components_interestform.018") : t("components_hb_agentapplyform.012")}
       </button>
     </form>
   );

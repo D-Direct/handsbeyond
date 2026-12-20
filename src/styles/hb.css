@@ -850,3 +850,50 @@ html, .hb { overflow-x: clip; }
 .hb .currency-pick select, .currency-pick select { font: inherit; font-size: 0.85rem; font-weight: 700; color: var(--green, #244c3a); background: transparent; border: 1px solid var(--line, #e5e2d7); border-radius: 999px; padding: 4px 8px; cursor: pointer; }
 .hb .currency-pick-mobile { display: block; padding: 10px 0; }
 .hb .price-estimate { display: block; font-size: 0.85rem; color: var(--muted); margin-top: -6px; margin-bottom: 8px; }
+
+/* Language switcher (EN · සිං · த) next to the currency picker. */
+.hb .lang-pick { display: inline-flex; align-items: center; gap: 2px; font-size: 0.85rem; font-weight: 700; color: var(--green); white-space: nowrap; }
+.hb .lang-pick a, .hb .lang-pick .lang-current { padding: 4px 5px; border-radius: 6px; }
+.hb .lang-pick a { color: var(--muted); }
+.hb .lang-pick a:hover { color: var(--green); text-decoration: underline; }
+.hb .lang-pick .lang-current { color: var(--green); background: var(--green-tint); }
+.hb .lang-pick .lang-sep { color: var(--line); padding: 0 1px; }
+.hb .lang-pick-mobile { display: flex; padding: 6px 0; font-size: 1rem; }
+/* Header items never wrap onto two lines; spacing shrinks a little on smaller laptops. */
+.hb .nav-links { gap: clamp(14px, 1.5vw, 26px); }
+.hb .nav-links a, .hb .nav-actions > * { white-space: nowrap; }
+/* Sinhala and Tamil menu words are longer: below 1500px wide use the ☰ menu so nothing wraps or gets cut off. */
+@media (min-width: 681px) and (max-width: 1499px) {
+.hb .nav.long-words .nav-links, .hb .nav.long-words .nav-actions { display: none; }
+.hb .nav.long-words .menu-toggle { display: block; }
+.hb .mobile-menu.long-words {
+    position: absolute;
+    top: 80px;
+    left: 0;
+    right: 0;
+    background: var(--paper);
+    padding: 18px 24px 24px;
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow); }
+.hb .mobile-menu.long-words.show { display: grid; gap: 14px; }
+}
+/* Sinhala and Tamil headings are taller and longer than English: a smaller hero heading keeps the hero on one laptop screen. */
+@media (min-width: 961px) {
+.lang-script .hb .hero h1 { font-size: clamp(2rem, min(3.4vw, 6vh), 3.6rem); line-height: 1.22; max-width: 13em; }
+.lang-script .hb .hero .lead { font-size: clamp(0.92rem, min(1vw, 1.9vh), 1.08rem); line-height: 1.6; }
+}
+/* Sinhala/Tamil: longer words, keep hero on one laptop screen */
+.lang-script .hb .hero .eyebrow { margin-bottom: 0; }
+.lang-script .hb .hero h1 { margin: clamp(6px, 1vh, 10px) 0 clamp(8px, 1.4vh, 14px); }
+.lang-script .hb .hero-actions { margin: clamp(10px, 2vh, 20px) 0 clamp(10px, 1.8vh, 18px); }
+.lang-script .hb .hero-actions .btn { font-size: 0.92rem; padding-inline: clamp(14px, 1.4vw, 22px); white-space: nowrap; }
+.lang-script .hb .hero-badges { font-size: 0.8rem; }
+.lang-ta .hb .hero h1 { font-size: clamp(1.8rem, min(2.9vw, 5.2vh), 3.1rem); }
+.lang-ta .hb .hero .lead { font-size: clamp(0.88rem, min(0.95vw, 1.8vh), 1rem); }
+@media (max-width: 560px) { .lang-script .hb .hero-actions .btn { white-space: normal; } }
+@media (min-width: 1025px) {
+  .lang-script .hb .hero { padding-block: clamp(12px, 2.5vh, 40px); }
+  .lang-script .hb .hero-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); padding-block: clamp(10px, 2vh, 30px); }
+  .lang-script .hb .hero-badges { max-width: 100%; }
+  .lang-script .hb .hero-badges span { max-width: 13em; }
+}

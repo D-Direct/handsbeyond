@@ -13,21 +13,22 @@ import { db } from "./supabase";
  * service.
  */
 
+/** Code and the text key of its name (src/i18n/text.json). */
 export const CURRENCIES = [
-  ["LKR", "Sri Lankan rupee"],
-  ["USD", "US dollar"],
-  ["GBP", "British pound"],
-  ["EUR", "Euro"],
-  ["AUD", "Australian dollar"],
-  ["CAD", "Canadian dollar"],
-  ["SGD", "Singapore dollar"],
-  ["AED", "UAE dirham"],
-  ["SAR", "Saudi riyal"],
-  ["QAR", "Qatari riyal"],
-  ["KWD", "Kuwaiti dinar"],
-  ["OMR", "Omani rial"],
-  ["KRW", "South Korean won"],
-  ["JPY", "Japanese yen"],
+  ["LKR", "lib_currency.001"],
+  ["USD", "lib_currency.002"],
+  ["GBP", "lib_currency.003"],
+  ["EUR", "lib_currency.004"],
+  ["AUD", "lib_currency.005"],
+  ["CAD", "lib_currency.006"],
+  ["SGD", "lib_currency.007"],
+  ["AED", "lib_currency.008"],
+  ["SAR", "lib_currency.009"],
+  ["QAR", "lib_currency.010"],
+  ["KWD", "lib_currency.011"],
+  ["OMR", "lib_currency.012"],
+  ["KRW", "lib_currency.013"],
+  ["JPY", "lib_currency.014"],
 ] as const;
 export type CurrencyCode = (typeof CURRENCIES)[number][0];
 

@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { site } from "@/config/site";
 import { JsonLd } from "./JsonLd";
+import { getT } from "@/i18n/server";
+import type { Lang } from "@/i18n/config";
 
-export function Breadcrumbs({ items }: { items: { name: string; href: string }[] }) {
-  const all = [{ name: "Home", href: "/" }, ...items];
+/** `href`s are English addresses ("/faq/"); they are turned into this language's addresses here. */
+export function Breadcrumbs({ lang, items }: { lang: Lang; items: { name: string; href: string }[] }) {
+  const t = getT(lang);
+  const all = [{ name: t("components_breadcrumbs.001"), href: "/" }, ...items].map((c) => ({ ...c, href: t.href(c.href) }));
   return (
     <>
-      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-muted">
+      <nav aria-label={t("components_breadcrumbs.002")} className="mb-4 text-sm text-muted">
         <ol className="flex flex-wrap gap-1.5">
           {all.map((c, i) => (
             <li key={c.href} className="flex items-center gap-1.5">

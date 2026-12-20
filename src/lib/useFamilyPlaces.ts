@@ -70,7 +70,8 @@ async function loadFromDb(customerId: string) {
     // Links to removed places are ignored.
     parties: ((pr.data ?? []) as PartyRow[]).map(toParty).map((p) => ({ ...p, place_ids: p.place_ids.filter((x) => live.has(x)) })),
     places,
-    error: pr.error || pl.error ? "Sorry, we couldn't load your saved people and places. Please refresh the page." : "",
+    // Shown in the page's language by FamilyPlacesBoard (text key lib_usefamilyplaces.001).
+    error: pr.error || pl.error ? "load-failed" : "",
   };
   emit();
 }

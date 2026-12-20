@@ -7,6 +7,7 @@
  * saved by src/lib/useFamilyPlaces.ts.
  */
 import { coverageAreas } from "./coverage";
+import type { TextKey, Translator } from "@/i18n/format";
 
 export type Language = "en" | "si" | "ta";
 export type ConsentStatus = "not_asked" | "pending" | "given" | "refused";
@@ -33,17 +34,35 @@ export type Place = {
   landmarks?: string;
 };
 
-export const languageLabel: Record<Language, string> = { en: "English", si: "Sinhala", ta: "Tamil" };
+/** Words for these labels are in src/i18n/text.json: show them with t(...). */
+export const languageLabel: Record<Language, TextKey> = { en: "components_hb_jobview.022", si: "components_hb_jobview.023", ta: "components_hb_jobview.024" };
 
-export const placeTypeLabel: Record<PlaceType, string> = {
-  home: "Home",
-  rental: "Rental property",
-  land: "Land / construction",
-  hospital: "Hospital",
-  other: "Other",
+export const placeTypeLabel: Record<PlaceType, TextKey> = {
+  home: "extra_familyplaces.home",
+  rental: "data_familyplaces.001",
+  land: "data_familyplaces.002",
+  hospital: "data_familyplaces.003",
+  other: "data_familyplaces.004",
 };
 
+/** Saved in the database in English; shown in the page's language with relationshipLabel(). */
 export const relationships = ["Father", "Mother", "Grandparent", "Aunt", "Uncle", "Sibling", "Tenant", "Caretaker", "Other"];
+const relationshipKey: Record<string, TextKey> = {
+  Father: "data_familyplaces.005",
+  Mother: "data_familyplaces.006",
+  Grandparent: "data_familyplaces.007",
+  Aunt: "data_familyplaces.008",
+  Uncle: "data_familyplaces.009",
+  Sibling: "data_familyplaces.010",
+  Tenant: "data_familyplaces.011",
+  Caretaker: "data_familyplaces.012",
+  Other: "data_familyplaces.004",
+};
+
+/** "Mother" in the page's language (other words, typed by the customer, as they are). */
+export function relationshipLabel(rel: string, t: Translator) {
+  return relationshipKey[rel] ? t(relationshipKey[rel]) : rel;
+}
 
 /** Areas with agents, used to show roughly how far a pin is (from coverage.ts). */
 export const agentAreaCentres = coverageAreas;
@@ -58,7 +77,7 @@ export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; ln
 }
 
 /** "In the Colombo agent area" or "~35 km from Kandy agents". */
-export function nearestAgentArea(p: { lat: number; lng: number }) {
+export function nearestAgentArea(p: { lat: number; lng: number }, t: Translator) {
   let best = agentAreaCentres[0];
   let bestKm = Infinity;
   for (const c of agentAreaCentres) {
@@ -68,5 +87,7 @@ export function nearestAgentArea(p: { lat: number; lng: number }) {
       bestKm = d;
     }
   }
-  return bestKm < 15 ? `In the ${best.name} agent area` : `~${Math.round(bestKm)} km from ${best.name} agents`;
+  return bestKm < 15
+    ? t("data_familyplaces.013", { name: best.name })
+    : t("data_familyplaces.014", { km: Math.round(bestKm), name: best.name });
 }

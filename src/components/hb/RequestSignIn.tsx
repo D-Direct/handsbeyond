@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { site } from "@/config/site";
 import { useAuth } from "@/lib/useAuth";
 import { authMessage, signInWithGoogle } from "./SignInForm";
+import { useT } from "@/i18n/client";
 
 /** Sent by the request form whenever its task changes, so sign-in can come back to it. */
 export const REQUEST_TASK_EVENT = "hb:request-task";
@@ -15,6 +16,7 @@ export const REQUEST_TASK_EVENT = "hb:request-task";
  * the same task picked.
  */
 export function RequestSignIn() {
+  const t = useT();
   const { ready, user } = useAuth();
   const [taskSlug, setTaskSlug] = useState("");
   const [err, setErr] = useState("");
@@ -27,16 +29,19 @@ export function RequestSignIn() {
 
   if (!ready || user) return null;
 
-  const back = taskSlug ? `/?task=${encodeURIComponent(taskSlug)}#request` : "/#request";
+  const back = t.href(taskSlug ? `/?task=${encodeURIComponent(taskSlug)}#request` : "/#request");
 
   return (
     <div className="req-side-box">
-      <strong>Already have an account?</strong>
-      <span className="muted">Sign in and we&apos;ll fill in your details.</span>
+      {t.rich("components_hb_requestsignin.001", { span: (c) => <span className="muted">{c}</span> })}
       <div className="req-signin-btns">
-        <Link className="btn btn-outline btn-sm" href={`/sign-in/?next=${encodeURIComponent(back)}`}>
-          Sign in
-        </Link>
+        {t.rich("components_hb_jobview.065", {
+          Link: (c) => (
+            <Link className="btn btn-outline btn-sm" href={t.href(`/sign-in/?next=${encodeURIComponent(back)}`)}>
+              {c}
+            </Link>
+          ),
+        })}
         {site.googleSignIn && (
           <button
             type="button"
@@ -44,10 +49,10 @@ export function RequestSignIn() {
             onClick={async () => {
               setErr("");
               const error = await signInWithGoogle(back);
-              if (error) setErr(authMessage(error));
+              if (error) setErr(authMessage(error, t));
             }}
           >
-            <span aria-hidden="true" className="acct-g">G</span> Continue with Google
+            {t.rich("components_hb_requestsignin.002", { span: (c) => <span aria-hidden="true" className="acct-g">{c}</span> })}
           </button>
         )}
       </div>

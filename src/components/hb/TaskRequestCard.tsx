@@ -6,6 +6,8 @@ import type { HomeTask } from "@/data/homeServices";
 import { useAuth } from "@/lib/useAuth";
 import { useFamilyPlaces } from "@/lib/useFamilyPlaces";
 import { minDate, saveRequest } from "@/lib/requests";
+import { relationshipLabel } from "@/data/familyPlaces";
+import { useT } from "@/i18n/client";
 
 /** "Not in my list": the person describes who or where in the note instead. */
 const OTHER = "other";
@@ -16,6 +18,7 @@ const OTHER = "other";
  * Visitors without an account use the full form further down the page.
  */
 export function TaskRequestCard({ task, onClose }: { task: HomeTask; onClose: () => void }) {
+  const t = useT();
   const { user, customer } = useAuth();
   const { parties, places } = useFamilyPlaces();
   const [forId, setForId] = useState("");
@@ -28,9 +31,19 @@ export function TaskRequestCard({ task, onClose }: { task: HomeTask; onClose: ()
     return (
       <div className="card-req-done" role="status">
         <p>
-          <b>Request sent{reference ? ` (${reference})` : ""}.</b> We confirm availability and exact cost before anything is booked.
+          <b>
+            {t("components_hb_taskrequestcard.003")}
+            {reference ? ` (${reference})` : ""}.
+          </b>{" "}
+          {t("components_hb_taskrequestcard.002")}
         </p>
-        <Link href="/account/" className="acct-link">See your requests →</Link>
+        {t.rich("components_hb_taskrequestcard.001", {
+          Link: (c) => (
+            <Link href={t.href("/account/")} className="acct-link">
+              {c}
+            </Link>
+          ),
+        })}
       </div>
     );
   }
@@ -41,8 +54,10 @@ export function TaskRequestCard({ task, onClose }: { task: HomeTask; onClose: ()
     const f = new FormData(e.currentTarget);
     const note = String(f.get("note") || "").trim();
     if (forId === OTHER || atId === OTHER) {
-      const missing = [forId === OTHER && "who it's for", atId === OTHER && "where"].filter(Boolean).join(" and ");
-      if (!note) return setErr(`Please write ${missing} in the note.`);
+      const missing = [forId === OTHER && t("extra_taskrequestcard.who"), atId === OTHER && t("extra_taskrequestcard.where")]
+        .filter(Boolean)
+        .join(t("extra_requestform.002"));
+      if (!note) return setErr(t("components_hb_taskrequestcard.004", { missing }));
     }
     setErr("");
     setBusy(true);
@@ -58,7 +73,7 @@ export function TaskRequestCard({ task, onClose }: { task: HomeTask; onClose: ()
       });
       setReference(ref);
     } catch {
-      setErr("Sorry, that didn't go through. Please try again.");
+      setErr(t("components_hb_taskrequestcard.005"));
     }
     setBusy(false);
   }
@@ -73,38 +88,48 @@ export function TaskRequestCard({ task, onClose }: { task: HomeTask; onClose: ()
     <form className="card-req" onSubmit={onSubmit}>
       <div className="card-req-grid">
         <div className="field">
-          <label htmlFor="cr-when">When (Sri Lanka time)</label>
+          <label htmlFor="cr-when">{t("components_hb_taskrequestcard.006")}</label>
           <input id="cr-when" name="when" type="datetime-local" min={minDate()} required />
         </div>
         <div className="field">
-          <label htmlFor="cr-for">Who is it for?{task.needsPerson ? "" : " (optional)"}</label>
+          <label htmlFor="cr-for">
+            {t("components_hb_taskrequestcard.007")}
+            {task.needsPerson ? "" : ` ${t("components_hb_requestform.025")}`}
+          </label>
           <select id="cr-for" value={forId} onChange={(e) => pickPerson(e.target.value)} required={task.needsPerson}>
-            <option value="">Choose…</option>
+            <option value="">{t("components_hb_taskrequestcard.008")}</option>
             {parties.map((p) => (
-              <option key={p.id} value={p.id}>{p.full_name} ({p.relationship})</option>
+              <option key={p.id} value={p.id}>
+                {p.full_name} ({relationshipLabel(p.relationship, t)})
+              </option>
             ))}
-            <option value={OTHER}>Someone else (say in the note)</option>
+            <option value={OTHER}>{t("components_hb_taskrequestcard.009")}</option>
           </select>
         </div>
         <div className="field full">
-          <label htmlFor="cr-at">Where?{task.needsPlace ? "" : " (optional)"}</label>
+          <label htmlFor="cr-at">
+            {t("components_hb_taskrequestcard.010")}
+            {task.needsPlace ? "" : ` ${t("components_hb_requestform.025")}`}
+          </label>
           <select id="cr-at" value={atId} onChange={(e) => setAtId(e.target.value)} required={task.needsPlace}>
-            <option value="">Choose…</option>
+            <option value="">{t("components_hb_taskrequestcard.008")}</option>
             {places.map((l) => (
               <option key={l.id} value={l.id}>{l.label}: {l.address_line}</option>
             ))}
-            <option value={OTHER}>Another place (say in the note)</option>
+            <option value={OTHER}>{t("components_hb_taskrequestcard.011")}</option>
           </select>
         </div>
         <div className="field full">
-          <label htmlFor="cr-note">Note for the team (optional)</label>
-          <textarea id="cr-note" name="note" rows={2} placeholder="Anything the agent should know" />
+          <label htmlFor="cr-note">{t("components_hb_taskrequestcard.012")}</label>
+          <textarea id="cr-note" name="note" rows={2} placeholder={t("components_hb_taskrequestcard.013")} />
         </div>
       </div>
       {err && <p className="card-req-err" role="alert">{err}</p>}
       <div className="card-req-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Sending…" : "Send request ↗"}</button>
-        <button type="button" className="acct-link" onClick={onClose}>Cancel</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? t("components_interestform.018") : t("components_hb_taskrequestcard.014")}</button>
+        <button type="button" className="acct-link" onClick={onClose}>
+          {t("components_hb_personfields.011")}
+        </button>
       </div>
     </form>
   );
