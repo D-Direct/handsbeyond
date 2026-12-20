@@ -4,7 +4,7 @@ import { priceLabel } from "@/data/price";
 import { site } from "@/config/site";
 import { Container, PageIntro } from "@/components/PageIntro";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { EstimateNote, PriceEstimate } from "@/components/Currency";
+import { CurrencyPicker, EstimateNote, PriceEstimate } from "@/components/Currency";
 import { getT } from "@/i18n/server";
 import { pageMeta } from "@/i18n/meta";
 import type { Lang } from "@/i18n/config";
@@ -34,7 +34,13 @@ export default function Pricing({ lang }: { lang: Lang }) {
       </div>
       <p className="mt-4 text-sm text-muted">{t("pricing.005", { fee: site.serviceFeePercent })}</p>
 
-      <h2 className="mt-12 text-2xl font-bold">{t("pricing.006")}</h2>
+      <div className="mt-12 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-bold">{t("pricing.006")}</h2>
+        <span className="flex items-center gap-2 text-sm text-muted">
+          <span aria-hidden="true">{t("components_currency.002")}</span>
+          <CurrencyPicker id="currency-pricing" />
+        </span>
+      </div>
       <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-white">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead className="bg-mint">

@@ -540,9 +540,9 @@
   "ta": "முன்பதிவு செய்யும் முன்பே என்ன எதிர்பார்க்கலாம் என்பதை அறிந்துகொள்ளுங்கள்."
  },
  "home_page.045": {
-  "en": "Sample prices in Sri Lankan rupees (LKR), to be confirmed before booking opens. Pick your currency at the top of the page to see an estimate.",
-  "si": "මේවා වෙන්කරවා ගැනීම් ආරම්භ වීමට පෙර තහවුරු කිරීමට නියමිත ශ්‍රී ලංකා රුපියල් (LKR) වලින් දක්වා ඇති ආදර්ශ මිල ගණන් වේ. ආසන්න ඇස්තමේන්තුවක් බැලීමට පිටුවේ ඉහළින් ඔබේ මුදල් ඒකකය තෝරන්න.",
-  "ta": "இவை முன்பதிவு தொடங்குவதற்கு முன் உறுதிப்படுத்தப்படவுள்ள இலங்கை ரூபாயில் (LKR) உள்ள மாதிரி விலைகளாகும். மதிப்பீட்டைக் காண பக்கத்தின் மேலே உங்கள் நாணயத்தைத் தேர்ந்தெடுக்கவும்."
+  "en": "Sample prices in Sri Lankan rupees (LKR), to be confirmed before booking opens.",
+  "si": "මේවා වෙන්කරවා ගැනීම් ආරම්භ වීමට පෙර තහවුරු කිරීමට නියමිත ශ්‍රී ලංකා රුපියල් (LKR) වලින් දක්වා ඇති ආදර්ශ මිල ගණන් වේ.",
+  "ta": "இவை முன்பதிவு தொடங்குவதற்கு முன் உறுதிப்படுத்தப்படவுள்ள இலங்கை ரூபாயில் (LKR) உள்ள மாதிரி விலைகளாகும்."
  },
  "home_page.046": {
   "en": "Sample prices exclude third-party receipts (e.g., medicines, groceries, government stamp fees), which are billed at actuals with photo receipts.",
@@ -3403,5 +3403,15 @@
   "en": "Final prices are confirmed when booking opens.",
   "si": "",
   "ta": ""
+ },
+ "extra_home.photos": {
+  "en": "📸 Start + Finish Photos",
+  "si": "📸 ආරම්භක + අවසාන ඡායාරූප",
+  "ta": "📸 ஆரம்ப + முடிவுப் புகைப்படங்கள்"
+ },
+ "extra_home.est": {
+  "en": "Est. {p}",
+  "si": "ආසන්න වශයෙන් {p}",
+  "ta": "மதிப்பீடு {p}"
  }
 }

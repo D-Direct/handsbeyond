@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ReportButton } from "./ReportButton";
-import { CurrencyPicker } from "@/components/Currency";
 import { useAuth } from "@/lib/useAuth";
 import { openOtherApp, otherAppRole } from "@/lib/otherApps";
 import { useT } from "@/i18n/client";
@@ -75,11 +73,9 @@ export function SiteHeader() {
               </Link>
             ))}
             <LanguageSwitcher />
-            <CurrencyPicker id="currency-top" />
             <Link className="nav-account" href={account.href}>
               {account.label}
             </Link>
-            {!user && <ReportButton className="btn btn-outline btn-sm">{t("components_hb_siteheader.008")}</ReportButton>}
             {t.rich("components_hb_siteheader.007", {
               Link: (c) => (
                 <Link className="btn btn-primary btn-sm" href={t.href("/#services")}>
@@ -112,7 +108,6 @@ export function SiteHeader() {
             {account.label}
           </Link>
           <LanguageSwitcher className="lang-pick-mobile" onPick={close} />
-          <CurrencyPicker id="currency-mobile" className="currency-pick-mobile" />
           {t.rich("components_hb_siteheader.007", {
             Link: (c) => (
               <Link className="btn btn-primary" href={t.href("/#services")} onClick={close}>

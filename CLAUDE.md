@@ -31,7 +31,8 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 - `src/data/homeServices.ts` – home page task section, built from the catalog:
   tasks ticked "Show on home page" in admin (`tasks.show_on_home`, all ticked tasks
   per group, two per row; the list scrolls on a laptop so the section still
-  fits one screen; see `supabase/home_tasks.sql`). Home prices stay at $0.
+  fits one screen; see `supabase/home_tasks.sql`). The task preview shows the
+  task's sample price in LKR with a currency picker (estimate in the same row).
 - `src/data/homeFaqs.ts` – home page questions.
 - `src/app/page.tsx` + `src/components/hb/` – home page, site header and footer,
   built from the approved design preview. Their styles are in
@@ -80,7 +81,7 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 - Keep the home hero and the "What do you need help with?" section each
   fitting on one laptop screen (about 1366×650 of visible page).
 - Don't add unconfirmed claims (e.g. "police-vetted", "escrow", response times,
-  named cities, ratings). Home prices are $0 until the team confirms them.
+  named cities, ratings).
 
 ## Checks before saving to GitHub
 `npm run lint` and `npm run build` must both pass.

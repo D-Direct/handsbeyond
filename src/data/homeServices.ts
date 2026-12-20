@@ -6,14 +6,11 @@
  * tab becomes a category button, and all its ticked tasks become the cards, in
  * their admin order, two per row. On a laptop the card list is as tall as the
  * preview card and scrolls when there are more rows (see #services
- * .task-pills in hb.css), so the section still fits one screen. Prices stay
- * at $0 until the team confirms them.
+ * .task-pills in hb.css), so the section still fits one screen. The preview shows
+ * the task's sample price in LKR, with a currency picker for an estimate.
  */
 
-import { allGroups } from "./services";
-
-/** Shown instead of real prices until the team confirms them. */
-const HOME_PRICE = "Est. $0 USD";
+import { allGroups, type Task } from "./services";
 
 export type HomeTask = {
   /** Card title and preview heading. */
@@ -24,8 +21,8 @@ export type HomeTask = {
   sub: string;
   /** Shown as a tag in the preview, e.g. "⏱ ~60–90 mins". */
   duration: string;
-  /** Sample price tag in the preview. */
-  price: string;
+  /** The catalog task, for its sample price (LKR) in the preview. */
+  source: Task;
   /** Preview paragraph. */
   desc: string;
   /** "What you get" ticks in the preview. */
@@ -60,7 +57,7 @@ export const homeCategories: HomeCategory[] = allGroups
         taskSlug: t.slug,
         sub: t.summary,
         duration: t.duration ? `⏱ ${t.duration}` : "",
-        price: HOME_PRICE,
+        source: t,
         desc: t.intro,
         checks: t.includes,
         comingSoon: !!t.comingSoon,

@@ -897,3 +897,8 @@ html, .hb { overflow-x: clip; }
   .lang-script .hb .hero-badges { max-width: 100%; }
   .lang-script .hb .hero-badges span { max-width: 13em; }
 }
+
+/* Task preview: sample price, currency picker and estimate in one row */
+.hb .price-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hb .currency-pick-inline select { font-size: 0.78rem; padding: 4px 6px; }
+.hb .meta-est { font-size: 0.8rem; font-weight: 700; color: var(--muted); }

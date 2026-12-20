@@ -6,6 +6,8 @@ import { TaskRequestCard } from "./TaskRequestCard";
 import { homeCategories } from "@/data/homeServices";
 import { prefillRequest } from "@/lib/hbEvents";
 import { useT } from "@/i18n/client";
+import { CurrencyPicker, PriceEstimate } from "@/components/Currency";
+import { priceLabel } from "@/data/price";
 
 /** "What do you need help with?": category buttons, task cards and the task preview. */
 export function ServiceExplorer() {
@@ -17,6 +19,8 @@ export function ServiceExplorer() {
   const { customer } = useAuth();
   // Signed-in customers fill in when / who / where right here in the card.
   const [asking, setAsking] = useState(false);
+  const hasPrice = !!task && task.source.priceType !== "quote" && task.source.price !== undefined;
+  const priceText = !task ? "" : hasPrice ? t("extra_home.est", { p: priceLabel(task.source, t) }) : priceLabel(task.source, t);
 
   return (
     <>
@@ -85,7 +89,17 @@ export function ServiceExplorer() {
                 </p>
                 <div className="preview-meta">
                   {task.duration && <span className="meta-chip">{task.duration}</span>}
-                  {t.rich("components_hb_serviceexplorer.003", { span: (c) => <span className="meta-chip">{c}</span> }, { price: t("data_homeservices.001") })}
+                  {/* Sample price in LKR; another currency adds an estimate in the same row. */}
+                  <span className="price-group">
+                    <span className="meta-chip">{priceText}</span>
+                    {hasPrice && (
+                      <>
+                        <CurrencyPicker id="currency-task" className="currency-pick-inline" />
+                        <PriceEstimate lkr={task.source.price} bare className="meta-est" />
+                      </>
+                    )}
+                  </span>
+                  <span className="meta-chip">{t("extra_home.photos")}</span>
                 </div>
                 <ul className="preview-list">
                   {task.checks.map((c) => (
@@ -107,7 +121,7 @@ export function ServiceExplorer() {
                       return;
                     }
                     // New visitors: the full form below, with this task already chosen.
-                    prefillRequest({ category: cat.key, task: task.taskSlug, details: task.taskSlug ? "" : `Interested in: ${task.title} (${t("data_homeservices.001")}). ` });
+                    prefillRequest({ category: cat.key, task: task.taskSlug, details: task.taskSlug ? "" : `Interested in: ${task.title} (${priceText}). ` });
                   }}
                 >
                   {t("components_hb_serviceexplorer.004")}

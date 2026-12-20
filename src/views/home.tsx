@@ -198,6 +198,9 @@ export default function Home({ lang }: { lang: Lang }) {
             <p className="lead">{t("home_page.045")}</p>
           </div>
           <PriceCards />
+          <div className="center" style={{ marginTop: 22 }}>
+            <ReportButton className="btn btn-outline">{t("home_page.019")}</ReportButton>
+          </div>
           <p className="center muted" style={{ fontSize: "0.8rem", marginTop: 20 }}>
             {t("home_page.046")}
           </p>
