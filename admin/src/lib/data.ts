@@ -235,6 +235,12 @@ export async function updateUser(id: string, patch: Partial<Pick<UserRow, "role"
 }
 
 /** Removes a test or dummy login and everything that belongs only to it. The database refuses if money is involved. */
+/** Gives a login a new password straight away (no email). Testing-stage helper; see supabase/admin_set_password.sql. */
+export async function setUserPassword(id: string, password: string) {
+  const { error } = await supabase.rpc("admin_set_password", { p_user: id, p_password: password });
+  if (error) throw error;
+}
+
 export async function deleteUser(id: string) {
   const { error } = await supabase.rpc("admin_delete_user", { p_user: id });
   if (error) throw error;

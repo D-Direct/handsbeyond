@@ -43,6 +43,9 @@ function Partners() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- first load from the database
     refresh();
+    // The Agents page links here with ?open=<partner id> to edit that partner straight away.
+    const want = new URLSearchParams(window.location.search).get("open");
+    if (want) setOpen(want);
   }, [refresh]);
 
   if (!partners) return err ? <Notice kind="error">{err}</Notice> : <Loading />;
@@ -87,11 +90,16 @@ function Partners() {
                 <div className="mt-1 text-sm">
                   {staff.length} staff · {jobs[p.id] || 0} jobs · commission {p.commission_pct != null ? `${p.commission_pct}%` : "per task (default)"}
                 </div>
+                {staff.length > 0 && (
+                  <div className="mt-1 text-sm text-muted">
+                    Team: {staff.map((a) => a.full_name + (a.partner_role === "manager" ? " (Manager)" : "")).join(", ")}
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <Tag kind={st.tone}>{st.label}</Tag>
                 <Link href={`/partners/statement/?id=${p.id}`} className={`${btnBase} ${btnKinds.plain}`}>Monthly statement</Link>
-                <Button kind="secondary" onClick={() => setOpen(p.id)}>Open</Button>
+                <Button kind="secondary" onClick={() => setOpen(p.id)}>Edit partner &amp; team</Button>
               </div>
             </Card>
           );

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Tag, inputCls } from "@/components/ui";
-import { deleteUser, loadUsers, updateUser, type UserRow } from "@/lib/data";
+import { deleteUser, loadUsers, setUserPassword, updateUser, type UserRow } from "@/lib/data";
 import { dateTime } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { errorText } from "@/lib/supabase";
@@ -45,6 +45,8 @@ function Users() {
   const [confirm, setConfirm] = useState<{ id: string; text: string; run: () => Promise<void> } | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
+  const [pwFor, setPwFor] = useState<string | null>(null);
+  const [pw, setPw] = useState("");
 
   const refresh = useCallback(async () => {
     try {
@@ -93,7 +95,7 @@ function Users() {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="font-serif text-3xl text-forest">Users</h1>
-        <p className="text-sm text-muted">Everyone who has a login. Change what a login is (customer, agent or admin) and turn access off or on.</p>
+        <p className="text-sm text-muted">Everyone who has a login. Change what a login is (customer, agent or admin), set a new password, and turn access off or on.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -172,10 +174,41 @@ function Users() {
                 </Button>
               )}
 
+              {(me || (u.role !== "admin" && u.role !== "coordinator")) && (
+                <Button kind="secondary" onClick={() => { setPwFor(pwFor === u.id ? null : u.id); setPw(""); setDeleting(null); setConfirm(null); }}>
+                  Set password…
+                </Button>
+              )}
+
               {!me && u.role !== "admin" && u.role !== "coordinator" && (
                 <Button kind="danger" onClick={() => { setDeleting(u.id); setTyped(""); setConfirm(null); }}>
                   Delete…
                 </Button>
+              )}
+
+              {pwFor === u.id && (
+                <form
+                  className="flex w-full flex-col gap-2 rounded-xl border border-line bg-mint px-3 py-3 text-sm"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    run(u.id + "pw", async () => { await setUserPassword(u.id, pw); setPwFor(null); setPw(""); },
+                      `New password saved for ${nameOf(u)}. Share it with them privately; they can sign in with it now.`);
+                  }}
+                >
+                  <p>
+                    <b>Set a new password for {nameOf(u)}</b> ({u.email}). They can sign in with it straight away, no email needed, and
+                    {me ? " your other devices stay signed in." : " they are signed out on their other devices."} Their email is marked as confirmed.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label htmlFor={`pw-${u.id}`} className="text-ink">New password</label>
+                    <div className="w-60">
+                      <input id={`pw-${u.id}`} type="text" className={`${inputCls} h-9`} value={pw} onChange={(e) => setPw(e.target.value)}
+                        autoComplete="new-password" spellCheck={false} placeholder="At least 8 characters" minLength={8} required />
+                    </div>
+                    <Button type="submit" disabled={pw.length < 8} busy={busy === u.id + "pw"}>Save password</Button>
+                    <Button kind="plain" onClick={() => { setPwFor(null); setPw(""); }}>Cancel</Button>
+                  </div>
+                </form>
               )}
 
               {deleting === u.id && (
