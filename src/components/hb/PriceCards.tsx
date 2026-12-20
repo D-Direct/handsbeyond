@@ -1,6 +1,8 @@
 "use client";
 
 import { PriceEstimate } from "@/components/Currency";
+import { useT } from "@/i18n/client";
+import type { TextKey } from "@/i18n/format";
 
 /**
  * SAMPLE prices, in LKR: 0 until the team confirms them. Visitors who pick
@@ -8,54 +10,54 @@ import { PriceEstimate } from "@/components/Currency";
  * is above 0).
  */
 const plans: {
-  type: string;
-  title: string;
+  type: TextKey;
+  title: TextKey;
   lkr: number;
-  per?: string;
-  text: string;
-  cta: string;
+  per?: TextKey;
+  text: TextKey;
+  cta: TextKey;
   featured?: boolean;
 }[] = [
   {
-    type: "Single Visit · Up to 90 mins",
-    title: "Standard Errand or Check-In",
+    type: "extra_pricecards.001",
+    title: "components_hb_pricecards.001",
     lkr: 0,
-    text: "Ideal for a parent welfare visit, house & garden inspection, utility bill follow-up, or grocery/pharmacy delivery.",
-    cta: "Request single visit →",
+    text: "components_hb_pricecards.002",
+    cta: "components_hb_pricecards.003",
   },
   {
-    type: "Half-Day · Up to 4 hours",
-    title: "Escort, Admin or Property Visit",
+    type: "extra_pricecards.002",
+    title: "components_hb_pricecards.004",
     lkr: 0,
-    text: "Best for hospital/doctor clinic escorts, Land Registry or notary runs, construction monitoring, or deep home supervision.",
-    cta: "Request half-day help →",
+    text: "components_hb_pricecards.005",
+    cta: "components_hb_pricecards.006",
     featured: true,
   },
   {
-    type: "Recurring · 4 Visits / Month",
-    title: "Monthly Family & Home Plan",
+    type: "extra_pricecards.003",
+    title: "components_hb_pricecards.007",
     lkr: 0,
-    per: " / mo",
-    text: "Weekly scheduled visits with a dedicated primary agent—combining parent check-ins, house airing, and routine errands.",
-    cta: "Discuss monthly plan →",
+    per: "extra_pricecards.004",
+    text: "components_hb_pricecards.008",
+    cta: "components_hb_pricecards.009",
   },
 ];
 
 export function PriceCards() {
+  const t = useT();
   return (
     <div className="price-grid">
       {plans.map((p) => (
         <div key={p.title} className={`price-card${p.featured ? " featured" : ""}`}>
-          <div className="price-type">{p.type}</div>
-          <h3>{p.title}</h3>
+          <div className="price-type">{t(p.type)}</div>
+          <h3>{t(p.title)}</h3>
           <div className="price-amount">
-            Rs. {p.lkr.toLocaleString("en-US")}
-            {p.per}
+            {t("components_hb_pricecards.010", { lkr: p.lkr.toLocaleString("en-US"), per: p.per ? t(p.per) : "" }).trim()}
           </div>
           <PriceEstimate lkr={p.lkr} bare className="price-estimate" />
-          <p>{p.text}</p>
+          <p>{t(p.text)}</p>
           <a className={`btn ${p.featured ? "btn-primary" : "btn-outline"} btn-sm`} href="#services">
-            {p.cta}
+            {t(p.cta)}
           </a>
         </div>
       ))}

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useFamilyPlaces } from "@/lib/useFamilyPlaces";
-import { languageLabel, nearestAgentArea, type ReceivingParty } from "@/data/familyPlaces";
+import { languageLabel, nearestAgentArea, relationshipLabel, type ReceivingParty } from "@/data/familyPlaces";
+import { useT } from "@/i18n/client";
+import type { TextKey } from "@/i18n/format";
 import { PersonFields } from "./PersonFields";
 import { PlaceFields } from "./PlaceFields";
 
@@ -15,15 +17,16 @@ const initials = (n: string) =>
     .map((w) => w[0].toUpperCase())
     .join("");
 
-const consentTag: Record<ReceivingParty["consent_status"], [string, string]> = {
-  given: ["Consent given", ""],
-  pending: ["Welcome message sent", " warn"],
-  not_asked: ["Welcome message not sent yet", " warn"],
-  refused: ["Declined visits", " warn"],
+const consentTag: Record<ReceivingParty["consent_status"], [TextKey, string]> = {
+  given: ["components_hb_familyplacesboard.001", ""],
+  pending: ["components_hb_familyplacesboard.002", " warn"],
+  not_asked: ["components_hb_familyplacesboard.003", " warn"],
+  refused: ["components_hb_familyplacesboard.004", " warn"],
 };
 
 /** Family & Places: the signed-in customer's saved people receiving help and places. */
 export function FamilyPlacesBoard() {
+  const t = useT();
   const { loaded, signedIn, parties, places, error, addParty, addPlace, updateParty, updatePlace, removeParty, removePlace } = useFamilyPlaces();
   const [selP, setSelP] = useState<string | null>(null);
   const [selL, setSelL] = useState<string | null>(null);
@@ -37,14 +40,18 @@ export function FamilyPlacesBoard() {
   const person = parties.find((p) => p.id === selP) ?? parties[0];
   const place = places.find((l) => l.id === selL) ?? places.find((l) => person?.place_ids.includes(l.id)) ?? places[0];
 
-  if (!loaded) return <p className="muted">Loading…</p>;
+  if (!loaded) return <p className="muted">{t("components_hb_accountview.019")}</p>;
   if (!signedIn)
     return (
       <div className="form-card acct-card">
-        <p style={{ marginTop: 0 }}>Sign in to see and save the people receiving help and the places our agents travel to.</p>
-        <Link className="btn btn-primary" href="/sign-in/?next=/family-and-places/">
-          Sign in or create an account
-        </Link>
+        <p style={{ marginTop: 0 }}>{t("components_hb_familyplacesboard.005")}</p>
+        {t.rich("components_hb_accountview.046", {
+          Link: (c) => (
+            <Link className="btn btn-primary" href={t.href(`/sign-in/?next=${t.href("/family-and-places/")}`)}>
+              {c}
+            </Link>
+          ),
+        })}
       </div>
     );
 
@@ -59,7 +66,11 @@ export function FamilyPlacesBoard() {
   };
   const editingParty = dialog === "person" && editId ? parties.find((p) => p.id === editId) : undefined;
   const editingPlace = dialog === "place" && editId ? places.find((l) => l.id === editId) : undefined;
-  const title = `${editId ? "Edit" : "Add"} ${dialog === "place" ? "place" : "person"}`;
+  const title = t(
+    dialog === "place"
+      ? editId ? "extra_fp.title_edit_place" : "extra_fp.title_add_place"
+      : editId ? "extra_fp.title_edit_person" : "extra_fp.title_add_person",
+  );
 
   const pickPerson = (p: ReceivingParty) => {
     setSelP(p.id);
@@ -68,18 +79,18 @@ export function FamilyPlacesBoard() {
 
   return (
     <>
-      {error && <p className="fp-err" role="alert">{error}</p>}
+      {error && <p className="fp-err" role="alert">{t("lib_usefamilyplaces.001")}</p>}
       <div className="fp-grid">
         <section className="fp-card" aria-labelledby="fp-people">
           <div className="fp-card-head">
             <h2 id="fp-people">
-              Receiving parties <small>({parties.length})</small>
+              {t.rich("components_hb_familyplacesboard.006", { small: (c) => <small>{c}</small> }, { length: parties.length })}
             </h2>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => open("person")}>
-              + Add person
+              {t("components_hb_familyplacesboard.007")}
             </button>
           </div>
-          {parties.length === 0 && <p className="muted">No one saved yet. Add a parent, relative or tenant.</p>}
+          {parties.length === 0 && <p className="muted">{t("components_hb_familyplacesboard.008")}</p>}
           {parties.map((p) => {
             const [tag, cls] = consentTag[p.consent_status];
             const usual = p.place_ids
@@ -93,14 +104,14 @@ export function FamilyPlacesBoard() {
                 <span>
                   <b>{p.full_name}</b>
                   <span className="fp-sub">
-                    {p.relationship} · {languageLabel[p.preferred_language]} · {p.phone}
+                    {relationshipLabel(p.relationship, t)} · {t(languageLabel[p.preferred_language])} · {p.phone}
                   </span>
-                  <span className={`fp-tag${cls}`}>{tag}</span>
+                  <span className={`fp-tag${cls}`}>{t(tag)}</span>
                   {usual && <span className="fp-sub"> · {usual}</span>}
                 </span>
               </button>
-              <button type="button" className="btn btn-outline btn-sm fp-edit" aria-label={`Edit ${p.full_name}`} onClick={() => open("person", p.id)}>
-                Edit
+              <button type="button" className="btn btn-outline btn-sm fp-edit" aria-label={t("components_hb_familyplacesboard.009", { full_name: p.full_name })} onClick={() => open("person", p.id)}>
+                {t("components_hb_accountview.052")}
               </button>
               </div>
             );
@@ -110,28 +121,40 @@ export function FamilyPlacesBoard() {
         <section className="fp-card" aria-labelledby="fp-places">
           <div className="fp-card-head">
             <h2 id="fp-places">
-              Places <small>({places.length})</small>
+              {t.rich("components_hb_familyplacesboard.010", { small: (c) => <small>{c}</small> }, { length: places.length })}
             </h2>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => open("place")}>
-              + Add place
+              {t("components_hb_familyplacesboard.011")}
             </button>
           </div>
-          {places.length === 0 && <p className="muted">No places saved yet. Add a home or property with a map pin.</p>}
+          {places.length === 0 && <p className="muted">{t("components_hb_familyplacesboard.012")}</p>}
           {places.map((l) => (
             <div key={l.id} className="fp-item">
             <button type="button" className={`fp-row${l.id === place?.id ? " sel" : ""}`} aria-pressed={l.id === place?.id} onClick={() => setSelL(l.id)}>
-              <span className="fp-pin" aria-hidden="true">
-                📍
-              </span>
-              <span>
-                <b>{l.label}</b>
-                <span className="fp-sub">{l.address_line}</span>
-                <span className="fp-tag">Pinned</span>
-                <span className="fp-sub"> · {nearestAgentArea(l)}</span>
-              </span>
+              {t.rich(
+                "components_hb_familyplacesboard.013",
+                {
+                  span: (c, i) =>
+                    i === 0 ? (
+                      <span className="fp-pin" aria-hidden="true">
+                        {c}
+                      </span>
+                    ) : i === 1 ? (
+                      <span>{c}</span>
+                    ) : i === 2 ? (
+                      <span className="fp-sub">{c}</span>
+                    ) : i === 3 ? (
+                      <span className="fp-tag">{c}</span>
+                    ) : (
+                      <span className="fp-sub"> {c}</span>
+                    ),
+                  b: (c) => <b>{c}</b>,
+                },
+                { label: l.label, address_line: l.address_line, area: nearestAgentArea(l, t) },
+              )}
             </button>
-            <button type="button" className="btn btn-outline btn-sm fp-edit" aria-label={`Edit ${l.label}`} onClick={() => open("place", l.id)}>
-              Edit
+            <button type="button" className="btn btn-outline btn-sm fp-edit" aria-label={t("components_hb_familyplacesboard.014", { label: l.label })} onClick={() => open("place", l.id)}>
+              {t("components_hb_accountview.052")}
             </button>
             </div>
           ))}
@@ -142,15 +165,15 @@ export function FamilyPlacesBoard() {
         <p>
           {person && place ? (
             <>
-              Request help for <strong>{person.full_name.split(" ")[0]}</strong> at <strong>{place.label}</strong>
+              {t.rich("extra_fp.request_for", {}, { name: person.full_name.split(" ")[0], place: place.label })}
             </>
           ) : (
-            "Pick a person and a place to start a request."
+            t("components_hb_familyplacesboard.015")
           )}
         </p>
         {person && place && (
-          <Link className="btn btn-light" href={`/?for=${person.id}&at=${place.id}#request`}>
-            Request help →
+          <Link className="btn btn-light" href={t.href(`/?for=${person.id}&at=${place.id}#request`)}>
+            {t("components_hb_familyplacesboard.016")}
           </Link>
         )}
       </div>
@@ -163,7 +186,7 @@ export function FamilyPlacesBoard() {
           <div className="modal-box fp-dialog">
             <div className="modal-head">
               <h3 style={{ margin: 0, fontFamily: "var(--serif)", fontWeight: 400, fontSize: "1.6rem" }}>{title}</h3>
-              <button className="close-modal" type="button" aria-label="Close" onClick={close}>
+              <button className="close-modal" type="button" aria-label={t("components_howitworkssteps.007")} onClick={close}>
                 ✕
               </button>
             </div>
@@ -172,7 +195,7 @@ export function FamilyPlacesBoard() {
                 key={editingParty.id}
                 places={places}
                 initial={editingParty}
-                saveLabel="Save changes"
+                saveLabel={t("components_hb_accountview.053")}
                 onCancel={close}
                 onSave={async (p) => {
                   setSaveErr("");
@@ -181,11 +204,11 @@ export function FamilyPlacesBoard() {
                     close();
                     setMsg(
                       saved.consent_status === "not_asked" && editingParty.consent_status !== "not_asked"
-                        ? `${saved.full_name} updated. Their number changed, so our team will send a new welcome message before the next visit.`
-                        : `${saved.full_name} updated.`,
+                        ? t("extra_fp.updated_number", { name: saved.full_name })
+                        : t("extra_fp.updated", { name: saved.full_name }),
                     );
                   } catch {
-                    setSaveErr("Sorry, that didn't save. Please try again.");
+                    setSaveErr(t("extra_fp.save_failed"));
                   }
                 }}
                 onRemove={async () => {
@@ -194,9 +217,9 @@ export function FamilyPlacesBoard() {
                     await removeParty(editingParty.id);
                     if (selP === editingParty.id) setSelP(null);
                     close();
-                    setMsg(`${editingParty.full_name} removed.`);
+                    setMsg(t("extra_fp.removed", { name: editingParty.full_name }));
                   } catch {
-                    setSaveErr("Sorry, we couldn't remove them. Please try again.");
+                    setSaveErr(t("extra_fp.remove_them_failed"));
                   }
                 }}
               />
@@ -205,16 +228,16 @@ export function FamilyPlacesBoard() {
                 key={editingPlace.id}
                 others={places.filter((l) => l.id !== editingPlace.id)}
                 initial={editingPlace}
-                saveLabel="Save changes"
+                saveLabel={t("components_hb_accountview.053")}
                 onCancel={close}
                 onSave={async (p) => {
                   setSaveErr("");
                   try {
                     await updatePlace({ ...p, id: editingPlace.id });
                     close();
-                    setMsg(`${p.label} updated.`);
+                    setMsg(t("extra_fp.updated", { name: p.label }));
                   } catch {
-                    setSaveErr("Sorry, that didn't save. Please try again.");
+                    setSaveErr(t("extra_fp.save_failed"));
                   }
                 }}
                 onRemove={async () => {
@@ -223,9 +246,9 @@ export function FamilyPlacesBoard() {
                     await removePlace(editingPlace.id);
                     if (selL === editingPlace.id) setSelL(null);
                     close();
-                    setMsg(`${editingPlace.label} removed.`);
+                    setMsg(t("extra_fp.removed", { name: editingPlace.label }));
                   } catch {
-                    setSaveErr("Sorry, we couldn't remove it. Please try again.");
+                    setSaveErr(t("extra_fp.remove_it_failed"));
                   }
                 }}
               />
@@ -239,9 +262,9 @@ export function FamilyPlacesBoard() {
                     const np = await addParty(p);
                     setSelP(np.id);
                     close();
-                    setMsg(`${np.full_name} saved. Before the first visit, our team will send them a welcome message asking for their consent.`);
+                    setMsg(t("extra_fp.person_saved", { name: np.full_name }));
                   } catch {
-                    setSaveErr("Sorry, that didn't save. Please try again.");
+                    setSaveErr(t("extra_fp.save_failed"));
                   }
                 }}
               />
@@ -255,9 +278,9 @@ export function FamilyPlacesBoard() {
                     const nl = await addPlace(p);
                     setSelL(nl.id);
                     close();
-                    setMsg(`${nl.label} saved with its map pin.`);
+                    setMsg(t("extra_fp.place_saved", { name: nl.label }));
                   } catch {
-                    setSaveErr("Sorry, that didn't save. Please try again.");
+                    setSaveErr(t("extra_fp.save_failed"));
                   }
                 }}
               />

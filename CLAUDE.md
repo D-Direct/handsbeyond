@@ -31,7 +31,8 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 - `src/data/homeServices.ts` – home page task section, built from the catalog:
   tasks ticked "Show on home page" in admin (`tasks.show_on_home`, all ticked tasks
   per group, two per row; the list scrolls on a laptop so the section still
-  fits one screen; see `supabase/home_tasks.sql`). Home prices stay at $0.
+  fits one screen; see `supabase/home_tasks.sql`). The task preview shows the
+  task's sample price in LKR with a currency picker (estimate in the same row).
 - `src/data/homeFaqs.ts` – home page questions.
 - `src/app/page.tsx` + `src/components/hb/` – home page, site header and footer,
   built from the approved design preview. Their styles are in
@@ -44,6 +45,23 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
   the task tables; its "Publish to website" button calls the Supabase function
   `supabase/functions/publish-website/` (Deno; kept out of the website's lint
   and type checks), which starts a Cloudflare rebuild of this website.
+
+## Languages (English, Sinhala, Tamil)
+- Every visible website text lives in `src/i18n/text.json` (key → `en`, `si`, `ta`).
+  Never write English text straight into a page or component: add a key and
+  use `t("key")` (`getT(lang)` in server code, `useT()` in client code).
+  `t.rich()` handles links/bold inside a sentence (`<Link>…</Link>` tags).
+  An empty `si`/`ta` shows the English text until it is translated.
+- Pages are written once in `src/views/*.tsx` (each takes `lang`). Thin
+  wrappers render them at the English addresses (`src/app/(en)/…`) and at
+  `/si/…` and `/ta/…` (`src/app/[lang]/…`). Add a new page in both trees.
+- Links inside the site go through `t.href("/path/")` or `lp(lang, path)` so they
+  keep the visitor's language. Metadata uses `pageMeta()` (canonical + hreflang).
+- `scripts/set-html-lang.mjs` (npm `postbuild`) sets `<html lang>` on the
+  Sinhala and Tamil pages. Noto Sans Sinhala / Tamil load only on those pages.
+- The header switcher remembers the choice in the browser (`hb-lang`) and in
+  `profiles.app_language` for signed-in customers.
+- Task names and descriptions come from the database and stay in English for now.
 
 ## Brand
 - Home page, header and footer use the design variables in `src/styles/hb.css`
@@ -63,7 +81,7 @@ Phase 1 of Hands Beyond: the public, SEO-focused information website
 - Keep the home hero and the "What do you need help with?" section each
   fitting on one laptop screen (about 1366×650 of visible page).
 - Don't add unconfirmed claims (e.g. "police-vetted", "escrow", response times,
-  named cities, ratings). Home prices are $0 until the team confirms them.
+  named cities, ratings).
 
 ## Checks before saving to GitHub
 `npm run lint` and `npm run build` must both pass.

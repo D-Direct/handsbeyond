@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { RemoveButton } from "./RemoveButton";
-import { relationships, languageLabel, type Language, type ReceivingParty, type Place } from "@/data/familyPlaces";
+import { relationships, relationshipLabel, languageLabel, type Language, type ReceivingParty, type Place } from "@/data/familyPlaces";
+import { useT } from "@/i18n/client";
 
 type NewParty = Omit<ReceivingParty, "id">;
 
@@ -16,7 +17,7 @@ export function PersonFields({
   onSave,
   onCancel,
   onRemove,
-  saveLabel = "Save person",
+  saveLabel,
 }: {
   places: Place[];
   initial?: NewParty;
@@ -26,6 +27,7 @@ export function PersonFields({
   onRemove?: () => void | Promise<void>;
   saveLabel?: string;
 }) {
+  const t = useT();
   const [name, setName] = useState(initial?.full_name ?? "");
   const [rel, setRel] = useState(initial?.relationship || relationships[0]);
   const [phone, setPhone] = useState(initial?.phone ?? "");
@@ -48,34 +50,36 @@ export function PersonFields({
     <div className="fp-fields">
       <div className="form-grid">
         <div className="field">
-          <label htmlFor="np-name">Full name</label>
+          <label htmlFor="np-name">{t("components_hb_personfields.002")}</label>
           <input id="np-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </div>
         <div className="field">
-          <label htmlFor="np-rel">Relationship to you</label>
+          <label htmlFor="np-rel">{t("components_hb_personfields.003")}</label>
           <select id="np-rel" value={rel} onChange={(e) => setRel(e.target.value)}>
             {(relationships.includes(rel) ? relationships : [rel, ...relationships]).map((r) => (
-              <option key={r}>{r}</option>
+              <option key={r} value={r}>
+                {relationshipLabel(r, t)}
+              </option>
             ))}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="np-phone">Phone / WhatsApp</label>
-          <input id="np-phone" type="tel" placeholder="+94 7X XXX XXXX" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <label htmlFor="np-phone">{t("components_hb_personfields.004")}</label>
+          <input id="np-phone" type="tel" placeholder={t("components_hb_personfields.005")} value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="np-lang">Preferred language</label>
+          <label htmlFor="np-lang">{t("components_hb_personfields.006")}</label>
           <select id="np-lang" value={lang} onChange={(e) => setLang(e.target.value as Language)}>
             {(Object.keys(languageLabel) as Language[]).map((l) => (
               <option key={l} value={l}>
-                {languageLabel[l]}
+                {t(languageLabel[l])}
               </option>
             ))}
           </select>
         </div>
         {places.length > 0 && (
           <div className="field full">
-            <span className="fp-label">Usual places</span>
+            {t.rich("components_hb_personfields.007", { span: (c) => <span className="fp-label">{c}</span> })}
             <div className="fp-checks">
               {places.map((pl) => (
                 <label key={pl.id}>
@@ -93,21 +97,21 @@ export function PersonFields({
       </div>
       <p className="fp-hint">
         {initial && initial.phone !== phone.trim()
-          ? "New number: we'll send a new welcome message asking for their consent before the next visit."
-          : "They get a welcome message before the first visit, asking for their consent."}
+          ? t("components_hb_personfields.008")
+          : t("components_hb_personfields.009")}
       </p>
-      {err && <p className="fp-err">Please add a name and phone number.</p>}
+      {err && <p className="fp-err">{t("components_hb_personfields.010")}</p>}
       <div className="fp-actions">
         {onRemove && (
           <RemoveButton what="person" onRemove={onRemove} />
         )}
         {onCancel && (
           <button type="button" className="btn btn-outline btn-sm" onClick={onCancel}>
-            Cancel
+            {t("components_hb_personfields.011")}
           </button>
         )}
         <button type="button" className="btn btn-primary btn-sm" onClick={save} disabled={busy}>
-          {busy ? "Saving…" : saveLabel}
+          {busy ? t("components_hb_accountview.018") : (saveLabel ?? t("components_hb_personfields.001"))}
         </button>
       </div>
     </div>

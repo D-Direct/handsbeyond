@@ -5,9 +5,13 @@ import { useAuth } from "@/lib/useAuth";
 import { TaskRequestCard } from "./TaskRequestCard";
 import { homeCategories } from "@/data/homeServices";
 import { prefillRequest } from "@/lib/hbEvents";
+import { useT } from "@/i18n/client";
+import { CurrencyPicker, PriceEstimate } from "@/components/Currency";
+import { priceLabel } from "@/data/price";
 
 /** "What do you need help with?": category buttons, task cards and the task preview. */
 export function ServiceExplorer() {
+  const t = useT();
   const [catIndex, setCatIndex] = useState(0);
   const [taskIndex, setTaskIndex] = useState(0);
   const cat = homeCategories[catIndex];
@@ -15,10 +19,12 @@ export function ServiceExplorer() {
   const { customer } = useAuth();
   // Signed-in customers fill in when / who / where right here in the card.
   const [asking, setAsking] = useState(false);
+  const hasPrice = !!task && task.source.priceType !== "quote" && task.source.price !== undefined;
+  const priceText = !task ? "" : hasPrice ? t("extra_home.est", { p: priceLabel(task.source, t) }) : priceLabel(task.source, t);
 
   return (
     <>
-      <div className="category-tabs" role="tablist" aria-label="Categories">
+      <div className="category-tabs" role="tablist" aria-label={t("components_hb_serviceexplorer.001")}>
         {homeCategories.map((c, i) => (
           <button
             key={c.key}
@@ -40,9 +46,9 @@ export function ServiceExplorer() {
       <div className="explorer-layout">
         <div className="task-pills-wrap">
           <div className="task-pills">
-            {cat.tasks.map((t, i) => (
+            {cat.tasks.map((x, i) => (
               <button
-                key={t.title}
+                key={x.title}
                 type="button"
                 aria-pressed={i === taskIndex}
                 className={`task-pill${i === taskIndex ? " active" : ""}`}
@@ -52,9 +58,9 @@ export function ServiceExplorer() {
                 }}
               >
                 <span className="task-pill-title">
-                  {t.title} <span>→</span>
+                  {x.title} <span>→</span>
                 </span>
-                <span className="task-pill-sub">{t.sub}</span>
+                <span className="task-pill-sub">{x.sub}</span>
               </button>
             ))}
           </div>
@@ -64,7 +70,7 @@ export function ServiceExplorer() {
           <aside className="task-preview" aria-live="polite">
             <div className="eyebrow">
               {cat.label}
-              {task.comingSoon && <span className="soon-tag">Coming soon</span>}
+              {task.comingSoon && <span className="soon-tag">{t("components_comingsoon.001")}</span>}
             </div>
             <h3 id="prev-title" style={{ fontFamily: "var(--serif)", fontSize: "1.75rem", marginTop: 6 }}>
               {task.title}
@@ -72,7 +78,7 @@ export function ServiceExplorer() {
             {asking && customer ? (
               <>
                 {task.comingSoon && (
-                  <p className="soon-note">This task is coming soon. Send your request and we&apos;ll get back to you.</p>
+                  <p className="soon-note">{t("components_hb_serviceexplorer.002")}</p>
                 )}
                 <TaskRequestCard key={task.title} task={task} onClose={() => setAsking(false)} />
               </>
@@ -83,8 +89,17 @@ export function ServiceExplorer() {
                 </p>
                 <div className="preview-meta">
                   {task.duration && <span className="meta-chip">{task.duration}</span>}
-                  <span className="meta-chip">{task.price}</span>
-                  <span className="meta-chip">📸 Start + Finish Photos</span>
+                  {/* Sample price in LKR; another currency adds an estimate in the same row. */}
+                  <span className="price-group">
+                    <span className="meta-chip">{priceText}</span>
+                    {hasPrice && (
+                      <>
+                        <CurrencyPicker id="currency-task" className="currency-pick-inline" />
+                        <PriceEstimate lkr={task.source.price} bare className="meta-est" />
+                      </>
+                    )}
+                  </span>
+                  <span className="meta-chip">{t("extra_home.photos")}</span>
                 </div>
                 <ul className="preview-list">
                   {task.checks.map((c) => (
@@ -92,7 +107,7 @@ export function ServiceExplorer() {
                   ))}
                 </ul>
                 {task.comingSoon && (
-                  <p className="soon-note">This task is coming soon. Drop us a message and we&apos;ll get back to you.</p>
+                  <p className="soon-note">{t("components_comingsoon.002")}</p>
                 )}
                 <a
                   className="btn btn-primary"
@@ -106,10 +121,10 @@ export function ServiceExplorer() {
                       return;
                     }
                     // New visitors: the full form below, with this task already chosen.
-                    prefillRequest({ category: cat.key, task: task.taskSlug, details: task.taskSlug ? "" : `Interested in: ${task.title} (${task.price}). ` });
+                    prefillRequest({ category: cat.key, task: task.taskSlug, details: task.taskSlug ? "" : `Interested in: ${task.title} (${priceText}). ` });
                   }}
                 >
-                  Request this task ↗
+                  {t("components_hb_serviceexplorer.004")}
                 </a>
               </>
             )}

@@ -41,3 +41,15 @@
     outline-offset: 2px;
   }
 }
+
+/* Sinhala and Tamil pages (app/[lang]/layout.tsx): add the Noto fonts after
+   DM Sans, so Latin letters keep the brand font and Sinhala/Tamil letters
+   use Noto. */
+.lang-script {
+  --font-sans: var(--font-dm-sans), var(--font-noto-si), var(--font-noto-ta), system-ui, sans-serif;
+  --font-display: var(--font-dm-sans), var(--font-noto-si), var(--font-noto-ta), system-ui, sans-serif;
+  --font-serif: var(--font-dm-serif), var(--font-noto-si), var(--font-noto-ta), Georgia, serif;
+  --sans: var(--font-dm-sans), var(--font-noto-si), var(--font-noto-ta), -apple-system, BlinkMacSystemFont, sans-serif;
+  --serif: var(--font-dm-serif), var(--font-noto-si), var(--font-noto-ta), Georgia, serif;
+  font-family: var(--font-sans);
+}

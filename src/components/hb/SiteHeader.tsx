@@ -2,21 +2,23 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ReportButton } from "./ReportButton";
-import { CurrencyPicker } from "@/components/Currency";
 import { useAuth } from "@/lib/useAuth";
 import { openOtherApp, otherAppRole } from "@/lib/otherApps";
+import { useT } from "@/i18n/client";
+import type { TextKey } from "@/i18n/format";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
-const links = [
-  { href: "/#services", label: "Services" },
-  { href: "/#how", label: "How it works" },
-  { href: "/#trust", label: "Door-Code Safety" },
-  { href: "/#pricing", label: "Sample Prices", guestOnly: true },
-  { href: "/#faqs", label: "FAQs" },
+const links: { href: string; label: TextKey; guestOnly?: boolean }[] = [
+  { href: "/#services", label: "services_group_task.003" },
+  { href: "/#how", label: "how_it_works.001" },
+  { href: "/#trust", label: "components_hb_siteheader.001" },
+  { href: "/#pricing", label: "components_hb_siteheader.002", guestOnly: true },
+  { href: "/#faqs", label: "components_hb_sitefooter.009" },
 ];
 
 /** Site header (every page). */
 export function SiteHeader() {
+  const t = useT();
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
   const { user } = useAuth();
@@ -33,29 +35,29 @@ export function SiteHeader() {
     };
   }, [user]);
   const role = user && appRole?.id === user.id ? appRole.role : null;
-  const appLink = role ? { label: role === "admin" ? "Admin" : "Agent app", open: () => void openOtherApp(role) } : null;
+  const appLink = role ? { label: role === "admin" ? t("components_hb_siteheader.003") : t("components_hb_siteheader.004"), open: () => void openOtherApp(role) } : null;
   // Signed-in users don't need the sample price and sample report shortcuts.
   const navLinks = links.filter((l) => !(user && l.guestOnly));
-  const account = user ? { href: "/account/", label: "My account" } : { href: "/sign-in/", label: "Sign in" };
+  const account = user ? { href: t.href("/account/"), label: t("account.001") } : { href: t.href("/sign-in/"), label: t("sign_in.001") };
   // Signed-in shortcuts to parts of My account.
   const userLinks = user
     ? [
-        { href: "/my-requests/", label: "My Requests" },
-        { href: "/family-and-places/", label: "Family & Places" },
+        { href: t.href("/my-requests/"), label: t("my_requests.001") },
+        { href: t.href("/family-and-places/"), label: t("family_and_places.001") },
       ]
     : [];
   return (
     <div className="hb contents">
       <header>
-        <div className={`container nav${user ? " signed-in" : ""}${appLink ? " has-app" : ""}`}>
-          <Link className="brand" href="/" aria-label="Hands Beyond home">
+        <div className={`container nav${user ? " signed-in" : ""}${appLink ? " has-app" : ""}${t.lang !== "en" ? " long-words" : ""}`}>
+          <Link className="brand" href={t.href("/")} aria-label={t("components_hb_siteheader.005")}>
             {/* eslint-disable-next-line @next/next/no-img-element -- static site: SVG logo */}
-            <img src="/brand/hands-beyond-logo.svg" alt="Hands Beyond – trusted local help" width={1200} height={270} />
+            <img src="/brand/hands-beyond-logo.svg" alt={t("components_hb_sitefooter.001")} width={1200} height={270} />
           </Link>
-          <nav className="nav-links" aria-label="Main">
+          <nav className="nav-links" aria-label={t("components_hb_siteheader.006")}>
             {navLinks.map((l) => (
-              <Link key={l.href} href={l.href}>
-                {l.label}
+              <Link key={l.href} href={t.href(l.href)}>
+                {t(l.label)}
               </Link>
             ))}
           </nav>
@@ -70,23 +72,26 @@ export function SiteHeader() {
                 {l.label}
               </Link>
             ))}
-            <CurrencyPicker id="currency-top" />
-            <Link className="nav-account" href={account.href}>
+            <LanguageSwitcher />
+            <Link className="btn btn-outline btn-sm nav-signin" href={account.href}>
               {account.label}
             </Link>
-            {!user && <ReportButton className="btn btn-outline btn-sm">Sample report</ReportButton>}
-            <Link className="btn btn-primary btn-sm" href="/#services">
-              Request help ↗
-            </Link>
+            {t.rich("components_hb_siteheader.007", {
+              Link: (c) => (
+                <Link className="btn btn-primary btn-sm" href={t.href("/#services")}>
+                  {c}
+                </Link>
+              ),
+            })}
           </div>
-          <button className="menu-toggle" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+          <button className="menu-toggle" aria-label={t("components_hb_siteheader.009")} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
             ☰
           </button>
         </div>
-        <nav className={`mobile-menu${user ? " signed-in" : ""}${appLink ? " has-app" : ""}${menu ? " show" : ""}`} aria-label="Mobile">
+        <nav className={`mobile-menu${user ? " signed-in" : ""}${appLink ? " has-app" : ""}${t.lang !== "en" ? " long-words" : ""}${menu ? " show" : ""}`} aria-label={t("components_hb_siteheader.010")}>
           {navLinks.map((l) => (
-            <Link key={l.href} href={l.href} onClick={close}>
-              {l.label}
+            <Link key={l.href} href={t.href(l.href)} onClick={close}>
+              {t(l.label)}
             </Link>
           ))}
           {userLinks.map((l) => (
@@ -102,10 +107,14 @@ export function SiteHeader() {
           <Link href={account.href} onClick={close}>
             {account.label}
           </Link>
-          <CurrencyPicker id="currency-mobile" className="currency-pick-mobile" />
-          <Link className="btn btn-primary" href="/#services" onClick={close}>
-            Request help ↗
-          </Link>
+          <LanguageSwitcher className="lang-pick-mobile" onPick={close} />
+          {t.rich("components_hb_siteheader.007", {
+            Link: (c) => (
+              <Link className="btn btn-primary" href={t.href("/#services")} onClick={close}>
+                {c}
+              </Link>
+            ),
+          })}
         </nav>
       </header>
     </div>

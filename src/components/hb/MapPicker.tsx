@@ -6,6 +6,7 @@ import { site } from "@/config/site";
 import { createGoogleMap, googleSearch } from "@/lib/maps/google";
 import { createLeafletMap, osmSearch } from "@/lib/maps/leaflet";
 import type { LatLng, MapEngine, SearchHit } from "@/lib/maps/types";
+import { useT } from "@/i18n/client";
 
 export type { LatLng };
 
@@ -31,6 +32,7 @@ export function MapPicker({
   others?: LatLng[];
   height?: number;
 }) {
+  const t = useT();
   const google = !!site.googleMapsKey;
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<MapEngine | null>(null);
@@ -70,10 +72,10 @@ export function MapPicker({
       <PlaceSearch live={google} onPick={pick} />
       {failed ? (
         <p className="fp-err" role="alert">
-          Sorry, the map didn&apos;t load. Please refresh the page and try again.
+          {t("components_hb_mappicker.001")}
         </p>
       ) : (
-        <div ref={box} className="map-picker" style={{ height }} role="application" aria-label="Map: tap to drop a pin" />
+        <div ref={box} className="map-picker" style={{ height }} role="application" aria-label={t("components_hb_mappicker.002")} />
       )}
     </div>
   );
@@ -81,6 +83,7 @@ export function MapPicker({
 
 /** "Find on map" search box. `live`: suggestions while typing (Google). */
 function PlaceSearch({ live, onPick }: { live: boolean; onPick: (hit: { lat: number; lng: number; address: string }) => void }) {
+  const t = useT();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -102,9 +105,9 @@ function PlaceSearch({ live, onPick }: { live: boolean; onPick: (hit: { lat: num
       if (n !== seq.current) return;
       setHits(res);
       setActive(-1);
-      setNote(res.length ? "" : "No matches. Try a road, town or nearby landmark, then drag the pin to the exact spot.");
+      setNote(res.length ? "" : t("components_hb_mappicker.003"));
     } catch {
-      if (n === seq.current) setNote("Search isn't working right now. Tap the map to place the pin instead.");
+      if (n === seq.current) setNote(t("components_hb_mappicker.004"));
     } finally {
       if (n === seq.current) setBusy(false);
     }
@@ -113,8 +116,8 @@ function PlaceSearch({ live, onPick }: { live: boolean; onPick: (hit: { lat: num
   // Google: suggest while typing (short pause first).
   useEffect(() => {
     if (!live) return;
-    const t = setTimeout(() => run(q), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => run(q), 300);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, live]);
 
@@ -125,9 +128,9 @@ function PlaceSearch({ live, onPick }: { live: boolean; onPick: (hit: { lat: num
     try {
       const found = await hit.resolve();
       if (found) onPick(found);
-      else setNote("Couldn't find that spot on the map. Try another result.");
+      else setNote(t("components_hb_mappicker.005"));
     } catch {
-      setNote("Couldn't find that spot on the map. Try another result.");
+      setNote(t("components_hb_mappicker.005"));
     }
   };
 
@@ -136,8 +139,8 @@ function PlaceSearch({ live, onPick }: { live: boolean; onPick: (hit: { lat: num
       <div className="map-search-row">
         <input
           type="search"
-          placeholder="Find on map: road, town or landmark"
-          aria-label="Find on map"
+          placeholder={t("components_hb_mappicker.006")}
+          aria-label={t("components_hb_mappicker.007")}
           value={q}
           autoComplete="off"
           role="combobox"
@@ -161,7 +164,7 @@ function PlaceSearch({ live, onPick }: { live: boolean; onPick: (hit: { lat: num
         />
         {!live && (
           <button type="button" className="btn btn-outline btn-sm" onClick={() => run(q)} disabled={busy}>
-            {busy ? "Finding…" : "Find"}
+            {busy ? t("components_hb_mappicker.008") : t("components_hb_mappicker.009")}
           </button>
         )}
       </div>
@@ -175,7 +178,7 @@ function PlaceSearch({ live, onPick }: { live: boolean; onPick: (hit: { lat: num
               </button>
             </li>
           ))}
-          {live && <li className="map-search-credit">Powered by Google</li>}
+          {live && <li className="map-search-credit">{t("components_hb_mappicker.010")}</li>}
         </ul>
       )}
       {note && <p className="fp-hint map-search-note">{note}</p>}

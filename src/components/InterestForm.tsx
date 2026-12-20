@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { allTasks } from "@/data/services";
 import { site } from "@/config/site";
 import { db } from "@/lib/supabase";
+import { useT } from "@/i18n/client";
 
 /**
  * "Register interest" / waitlist form.
@@ -18,14 +19,15 @@ const field =
 const label = "block text-sm font-semibold";
 
 export function InterestForm({ role = "customer" }: { role?: "customer" | "agent" }) {
+  const t = useT();
   const [status, setStatus] = useState<Status>("idle");
   const taskRef = useRef<HTMLSelectElement>(null);
   const tasks = allTasks();
 
   // Pre-select the task if the visitor came from a task page (?task=...).
   useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get("task");
-    if (t && taskRef.current) taskRef.current.value = t;
+    const picked = new URLSearchParams(window.location.search).get("task");
+    if (picked && taskRef.current) taskRef.current.value = picked;
   }, []);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -56,11 +58,11 @@ export function InterestForm({ role = "customer" }: { role?: "customer" | "agent
   if (status === "done") {
     return (
       <div role="status" className="rounded-2xl border-2 border-leaf bg-mint p-6">
-        <h2 className="text-xl font-bold">Thank you, you&apos;re on the list.</h2>
+        <h2 className="text-xl font-bold">{t("components_interestform.001")}</h2>
         <p className="mt-2 text-muted">
           {role === "agent"
-            ? "We'll be in touch about the next agent workshop in your area."
-            : "We'll let you know as soon as booking opens in your area."}
+            ? t("components_interestform.002")
+            : t("components_interestform.003")}
         </p>
       </div>
     );
@@ -69,41 +71,41 @@ export function InterestForm({ role = "customer" }: { role?: "customer" | "agent
   return (
     <form onSubmit={onSubmit} className="grid gap-4 rounded-2xl border border-line bg-white p-5 sm:grid-cols-2 sm:p-7">
       <label className={label}>
-        Your name
+        {t("components_interestform.004")}
         <input name="name" required autoComplete="name" className={field} />
       </label>
       <label className={label}>
-        Email
+        {t("components_interestform.005")}
         <input name="email" type="email" required autoComplete="email" className={field} />
       </label>
       <label className={label}>
-        Phone or WhatsApp <span className="font-normal text-muted">(optional)</span>
+        {t.rich("components_interestform.006", { span: (c) => <span className="font-normal text-muted">{c}</span> })}
         <input name="phone" type="tel" autoComplete="tel" className={field} />
       </label>
       {role === "customer" ? (
         <label className={label}>
-          Where do you live?
-          <input name="country" placeholder="e.g. United Kingdom" autoComplete="country-name" className={field} />
+          {t("components_interestform.007")}
+          <input name="country" placeholder={t("components_interestform.008")} autoComplete="country-name" className={field} />
         </label>
       ) : (
         <label className={label}>
-          Your town or area
-          <input name="area" required placeholder="e.g. Kandy" className={field} />
+          {t("components_interestform.009")}
+          <input name="area" required placeholder={t("components_interestform.010")} className={field} />
         </label>
       )}
       {role === "customer" && (
         <>
           <label className={label}>
-            Where in Sri Lanka do you need help?
-            <input name="area" placeholder="e.g. Colombo 07" className={field} />
+            {t("components_interestform.011")}
+            <input name="area" placeholder={t("components_interestform.012")} className={field} />
           </label>
           <label className={label}>
-            What would you book first?
+            {t("components_interestform.013")}
             <select name="task" ref={taskRef} defaultValue="" className={field}>
-              <option value="">Not sure yet</option>
-              {tasks.map(({ group, task: t }) => (
-                <option key={t.slug} value={t.slug}>
-                  {t.name} ({group.name})
+              <option value="">{t("components_interestform.014")}</option>
+              {tasks.map(({ group, task }) => (
+                <option key={task.slug} value={task.slug}>
+                  {task.name} ({group.name})
                 </option>
               ))}
             </select>
@@ -111,16 +113,24 @@ export function InterestForm({ role = "customer" }: { role?: "customer" | "agent
         </>
       )}
       <label className={`${label} sm:col-span-2`}>
-        {role === "agent" ? "Tell us about yourself and the work you'd like to do" : "Anything else? (optional)"}
+        {role === "agent" ? t("components_interestform.015") : t("components_interestform.016")}
         <textarea name="message" rows={3} required={role === "agent"} className={field} />
       </label>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       <label className="flex items-start gap-3 text-sm sm:col-span-2">
         <input type="checkbox" name="consent" required className="mt-1 size-4 accent-[#1b4332]" />
-        <span>
-          I agree that {site.name} may contact me about this and store these details as described in the{" "}
-          <a href="/privacy/" className="text-leaf underline">privacy notice</a>.
-        </span>
+        {t.rich(
+          "components_interestform.017",
+          {
+            span: (c) => <span>{c}</span>,
+            a: (c) => (
+              <a href={t.href("/privacy/")} className="text-leaf underline">
+                {c}
+              </a>
+            ),
+          },
+          { siteName: site.name },
+        )}
       </label>
       <div className="sm:col-span-2">
         <button
@@ -128,12 +138,21 @@ export function InterestForm({ role = "customer" }: { role?: "customer" | "agent
           disabled={status === "sending"}
           className="min-h-12 w-full rounded-lg bg-pine px-6 font-semibold text-white transition hover:bg-leaf disabled:opacity-60 sm:w-auto"
         >
-          {status === "sending" ? "Sending…" : role === "agent" ? "Apply to join" : "Register interest"}
+          {status === "sending" ? t("components_interestform.018") : role === "agent" ? t("components_interestform.019") : t("register_interest.003")}
         </button>
         {status === "error" && (
           <p role="alert" className="mt-3 text-sm text-ember">
-            Sorry, that didn&apos;t go through. Please try again, or email us at{" "}
-            <a className="underline" href={`mailto:${site.email}`}>{site.email}</a>.
+            {t.rich(
+              "components_interestform.020",
+              {
+                a: (c) => (
+                  <a className="underline" href={`mailto:${site.email}`}>
+                    {c}
+                  </a>
+                ),
+              },
+              { email: site.email },
+            )}
           </p>
         )}
       </div>
