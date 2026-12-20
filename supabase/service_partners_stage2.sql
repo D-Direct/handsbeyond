@@ -125,6 +125,8 @@ revoke execute on function public.partner_jobs() from public, anon;
 revoke execute on function public.partner_staff_ok(uuid) from public, anon;
 revoke execute on function public.partner_accept_offer(uuid, uuid) from public, anon;
 revoke execute on function public.partner_reassign(uuid, uuid) from public, anon;
+grant execute on function public.my_partner_manager() to authenticated;
+grant execute on function public.partner_staff_ok(uuid) to authenticated;
 grant execute on function public.partner_team() to authenticated;
 grant execute on function public.partner_jobs() to authenticated;
 grant execute on function public.partner_accept_offer(uuid, uuid) to authenticated;
