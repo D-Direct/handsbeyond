@@ -99,6 +99,12 @@ export async function setJobPrice(b: Booking, price: number) {
   if (error) throw error;
 }
 
+/** Moves a booked (not started) job to another agent. See supabase/admin_reassign.sql. */
+export async function moveJob(b: Booking, agentId: string, reason: string) {
+  const { error } = await supabase.rpc("admin_reassign", { p_booking: b.id, p_agent: agentId, p_reason: reason || null });
+  if (error) throw error;
+}
+
 /** Closes a finished or disputed job by hand (it also closes by itself 48 hours after the visit). */
 export async function closeJob(b: Booking, reason: string) {
   const { error } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "closed", p_reason: reason || "Closed by admin" });
