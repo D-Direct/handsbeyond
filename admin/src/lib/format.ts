@@ -46,19 +46,25 @@ export function whatsapp(phone: string) {
 export type Stage = { label: string; tone: "red" | "sand" | "green" | "grey"; needsAction: boolean };
 
 export function stage(b: Booking): Stage {
-  const waiting = b.booking_offers.some((o) => o.response === "waiting");
+  const now = Date.now();
+  const open = b.booking_offers.filter((o) => o.response === "waiting");
+  // An offer past its reply time counts as "no reply": the job needs someone else.
+  const waiting = open.some((o) => !o.reply_by || new Date(o.reply_by).getTime() > now);
+  const lapsed = open.length > 0 && !waiting;
   const s: BookingStatus = b.status;
   switch (s) {
     case "requested": return { label: "Needs an agent", tone: "red", needsAction: true };
     case "offered":
       return waiting
         ? { label: "Waiting for agent reply", tone: "sand", needsAction: false }
-        : { label: "Agent said no: assign again", tone: "red", needsAction: true };
+        : lapsed
+          ? { label: "No reply in time: assign again", tone: "red", needsAction: true }
+          : { label: "Agent said no: assign again", tone: "red", needsAction: true };
     case "awaiting_customer": return { label: "Agent suggested a price", tone: "red", needsAction: true };
     case "confirmed": return { label: "Agent confirmed", tone: "green", needsAction: false };
     case "on_the_way": return { label: "Agent on the way", tone: "green", needsAction: false };
     case "in_progress": return { label: "Visit in progress", tone: "green", needsAction: false };
-    case "done": return { label: "Visit done", tone: "grey", needsAction: false };
+    case "done": return { label: "Visit done: waiting for customer", tone: "grey", needsAction: false };
     case "closed": return { label: "Closed", tone: "grey", needsAction: false };
     case "disputed": return { label: "Customer raised an issue", tone: "red", needsAction: true };
     case "cancelled": return { label: "Cancelled", tone: "grey", needsAction: false };
@@ -82,3 +88,8 @@ export const offerWords: Record<string, string> = {
   no_reply: "No reply",
   withdrawn: "Taken back",
 };
+
+/** A waiting offer whose reply time has passed. */
+export function offerLapsed(o: { response: string; reply_by: string | null }) {
+  return o.response === "waiting" && !!o.reply_by && new Date(o.reply_by).getTime() <= Date.now();
+}

@@ -35,8 +35,14 @@ export function useJobs(enabled: boolean) {
 }
 
 /** Which tab a job belongs to. */
+/** A waiting offer whose reply time has passed: it can no longer be accepted. */
+export function isLapsed(j: Pick<MyJob, "offer_response" | "reply_by"> | null | undefined) {
+  return !!j && j.offer_response === "waiting" && !!j.reply_by && new Date(j.reply_by).getTime() <= Date.now();
+}
+
 export function tabOf(j: MyJob): "new" | "upcoming" | "now" | "past" {
   if (!j.is_mine) {
+    if (isLapsed(j)) return "past";
     if (j.offer_response === "waiting" || j.offer_response === "counter_offer") return "new";
     return "past";
   }

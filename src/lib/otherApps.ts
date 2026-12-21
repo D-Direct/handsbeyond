@@ -71,6 +71,28 @@ export async function openOtherApp(role: "admin" | "agent", next?: string, repla
  * `next`: the agent app page to open, e.g. "/join/profile/" right after sign-up.
  */
 export async function goToOtherAppIfNeeded(next?: string): Promise<boolean> {
+  const { data: s } = await db().auth.getSession();
+  if (!s.session) return false;
+  // Check with the server that the sign-in is still valid. A sign-in that was
+  // ended in the other app (e.g. "Log out" in the agent app) can still be
+  // remembered in this browser; handing it over would make the two apps send
+  // the person back and forth without end.
+  const { error: userErr } = await db().auth.getUser();
+  if (userErr) {
+    await db().auth.signOut({ scope: "local" });
+    return false;
+  }
   const role = await otherAppRole();
-  return role ? openOtherApp(role, next, true) : false;
+  if (!role) return false;
+  // Last guard against a loop: don't send the same tab on more than 3 times a minute.
+  const key = "hb-forwards";
+  const now = Date.now();
+  const recent = (JSON.parse(window.sessionStorage.getItem(key) || "[]") as number[]).filter((x) => now - x < 60000);
+  if (recent.length >= 3) {
+    window.sessionStorage.removeItem(key);
+    await db().auth.signOut({ scope: "local" });
+    return false;
+  }
+  window.sessionStorage.setItem(key, JSON.stringify([...recent, now]));
+  return openOtherApp(role, next, true);
 }

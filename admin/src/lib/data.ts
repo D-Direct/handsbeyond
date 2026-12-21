@@ -3,7 +3,8 @@ import type { Agent, Booking, ServicePartner } from "./types";
 
 const BOOKING_FIELDS = `
   id, reference, status, scheduled_start, scheduled_end, is_urgent, notes, scope, agent_id, task_id, created_at, cancelled_reason, follow_up_status, follow_up_note,
-  tasks ( id, name_en, offer_reply_minutes ),
+  total_price, done_at,
+  tasks ( id, name_en, offer_reply_minutes, sample_price, price_unit ),
   customers ( full_name, email, phone, country ),
   receiving_parties ( full_name, relationship, phone, preferred_language, notes ),
   places ( label, address_line, lat, lng, landmarks, town_id, district_id, towns ( name_en, district_id ), districts ( name_en ) ),
@@ -79,6 +80,31 @@ export function fit(agent: Agent, b: Booking) {
   return { doesTask, coversArea };
 }
 
+/** Minutes an agent (or partner manager) has to answer an offer when the task sets no time. */
+export const DEFAULT_REPLY_MINUTES = 120;
+
+function replyByFor(b: Booking) {
+  const mins = b.tasks?.offer_reply_minutes || DEFAULT_REPLY_MINUTES;
+  return new Date(Date.now() + mins * 60000).toISOString();
+}
+
+/**
+ * Sets the job price (LKR) the customer pays. Agents and partners see their
+ * share of it in their offer, so it is set before the job is sent out.
+ */
+export async function setJobPrice(b: Booking, price: number) {
+  if (!(price >= 0)) throw new Error("Enter the job price in LKR.");
+  if (Number(b.total_price) === price) return;
+  const { error } = await supabase.from("bookings").update({ total_price: price }).eq("id", b.id);
+  if (error) throw error;
+}
+
+/** Closes a finished or disputed job by hand (it also closes by itself 48 hours after the visit). */
+export async function closeJob(b: Booking, reason: string) {
+  const { error } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "closed", p_reason: reason || "Closed by admin" });
+  if (error) throw error;
+}
+
 /**
  * Sends the job to one agent. Any other waiting offer for this job is taken
  * back first, so only one agent is asked at a time. The job then shows in
@@ -90,8 +116,7 @@ export async function assignJob(b: Booking, agentId: string) {
     const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).in("id", others);
     if (error) throw error;
   }
-  const mins = b.tasks?.offer_reply_minutes;
-  const replyBy = mins ? new Date(Date.now() + mins * 60000).toISOString() : null;
+  const replyBy = replyByFor(b);
   const { error } = await supabase.from("booking_offers").upsert(
     {
       booking_id: b.id, agent_id: agentId, sent_at: new Date().toISOString(), reply_by: replyBy,
@@ -118,8 +143,7 @@ export async function assignJobToPartner(b: Booking, managerIds: string[]) {
     const { error } = await supabase.from("booking_offers").update({ response: "withdrawn" }).in("id", others);
     if (error) throw error;
   }
-  const mins = b.tasks?.offer_reply_minutes;
-  const replyBy = mins ? new Date(Date.now() + mins * 60000).toISOString() : null;
+  const replyBy = replyByFor(b);
   const { error } = await supabase.from("booking_offers").upsert(
     managerIds.map((agentId) => ({
       booking_id: b.id, agent_id: agentId, sent_at: new Date().toISOString(), reply_by: replyBy,
@@ -158,6 +182,8 @@ export async function markNotAvailable(b: Booking, note: string) {
   }
   const { error } = await supabase.rpc("set_booking_status", { p_booking: b.id, p_to: "no_agent_found", p_reason: note || "Not available yet in this area" });
   if (error) throw error;
+  // Keep the note where the Opportunity follow-up shows it.
+  if (note.trim()) await saveFollowUp(b.id, "open", note.trim());
 }
 
 /** Saves the team's follow-up on an Opportunity. */
@@ -363,4 +389,54 @@ export async function loadPartnerStatement(partnerId: string, month: string): Pr
   if (error) throw error;
   const rows = (data as unknown as StatementLine[]) || [];
   return rows.sort((a, b) => (a.bookings?.scheduled_start || "").localeCompare(b.bookings?.scheduled_start || ""));
+}
+
+// ---------------------------------------------------------------------------
+// Alerts: SOS and "nobody home" reports from agents (table `issues`) and jobs
+// where the customer said something isn't right (status disputed).
+// ---------------------------------------------------------------------------
+
+export type IssueRow = {
+  id: string;
+  booking_id: string | null;
+  issue_type: string;
+  description: string;
+  status: string;
+  outcome: string | null;
+  created_at: string;
+  resolved_at: string | null;
+  bookings: { reference: string; status: string; tasks: { name_en: string } | null; agents: { full_name: string; phone: string } | null } | null;
+};
+
+export type DisputedJob = { id: string; reference: string; created_at: string; scheduled_start: string; tasks: { name_en: string } | null; customers: { full_name: string } | null };
+
+export async function loadAlerts(): Promise<{ issues: IssueRow[]; disputed: DisputedJob[] }> {
+  const [i, d] = await Promise.all([
+    supabase
+      .from("issues")
+      .select("id, booking_id, issue_type, description, status, outcome, created_at, resolved_at, bookings ( reference, status, tasks ( name_en ), agents ( full_name, phone ) )")
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase.from("bookings").select("id, reference, created_at, scheduled_start, tasks ( name_en ), customers ( full_name )").eq("status", "disputed").order("scheduled_start"),
+  ]);
+  if (i.error) throw i.error;
+  if (d.error) throw d.error;
+  return { issues: (i.data as unknown as IssueRow[]) || [], disputed: (d.data as unknown as DisputedJob[]) || [] };
+}
+
+/** Number of things in Alerts that still need the team (for the menu badge). */
+export async function countOpenAlerts(): Promise<number> {
+  const [i, d] = await Promise.all([
+    supabase.from("issues").select("id", { count: "exact", head: true }).neq("status", "resolved"),
+    supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "disputed"),
+  ]);
+  return (i.count || 0) + (d.count || 0);
+}
+
+export async function resolveIssue(id: string, adminId: string, outcome: string) {
+  const { error } = await supabase
+    .from("issues")
+    .update({ status: "resolved", resolved_at: new Date().toISOString(), resolved_by: adminId, outcome: outcome || null })
+    .eq("id", id);
+  if (error) throw error;
 }

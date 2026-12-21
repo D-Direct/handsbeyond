@@ -3,11 +3,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase, errorText } from "@/lib/supabase";
-import { useLang, pickName } from "@/lib/i18n";
+import { useLang, pickName, type TKey } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { when } from "@/lib/format";
 import type { CompanyJob, TeamMember } from "@/lib/types";
 import { Card, Loading, Notice, Screen, Tag, useGuard } from "@/components/ui";
+
+const STATUS_WORD: Partial<Record<string, TKey>> = {
+  confirmed: "booked",
+  on_the_way: "onTheWay",
+  in_progress: "tabNow",
+  done: "waitingConfirm",
+  closed: "closed",
+  disputed: "disputed",
+  cancelled: "cancelled",
+};
 
 /**
  * Service Partner managers: the company's jobs (who is doing each, move a
@@ -66,7 +76,7 @@ export default function TeamPage() {
           <div className="text-sm text-muted">{[j.town_name, j.district_name].filter(Boolean).join(", ")}</div>
           <div className="text-sm text-muted">{when(j.scheduled_start, lang)} · {j.reference}</div>
         </div>
-        <Tag kind={j.status === "confirmed" ? "green" : j.status === "on_the_way" || j.status === "in_progress" ? "sand" : "grey"}>{j.status.replace(/_/g, " ")}</Tag>
+        <Tag kind={j.status === "confirmed" ? "green" : j.status === "on_the_way" || j.status === "in_progress" ? "sand" : "grey"}>{t(STATUS_WORD[j.status] ?? "booked")}</Tag>
       </div>
       <div className="text-sm"><span className="text-muted">{t("assignedTo")}: </span><b>{j.agent_name || "—"}</b></div>
       {j.status === "confirmed" && team.length > 1 && (

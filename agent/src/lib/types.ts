@@ -32,6 +32,14 @@ export type CompanyJob = {
  * Service Partner staff are screened by their company, so they can work
  * unless the team has paused or removed them.
  */
+/**
+ * Service Partner staff and managers don't see money in the app: the company
+ * is paid by Hands Beyond, and pays its own people.
+ */
+export function seesMoney(a: Pick<Agent, "partner_id"> | null | undefined): boolean {
+  return !a?.partner_id;
+}
+
 export function canWork(a: Pick<Agent, "status" | "partner_id"> | null | undefined): boolean {
   if (!a) return false;
   if (a.partner_id) return a.status !== "paused" && a.status !== "removed";

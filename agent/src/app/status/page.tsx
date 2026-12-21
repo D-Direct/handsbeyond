@@ -8,7 +8,7 @@ import { useLang, pickName, type TKey } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { Icon } from "@/components/Icon";
 import { ButtonLink, Card, LangSwitch, Loading, Screen, Tag, useGuard } from "@/components/ui";
-import { canWork } from "@/lib/types";
+import { canWork, seesMoney } from "@/lib/types";
 
 type TaskRow = { task_id: number; approval_status: string; tasks: { name_en: string; name_si: string | null } | null };
 
@@ -89,7 +89,7 @@ export default function Status() {
         <Step done={info.areas > 0} label={t("stepAreas")} fix={!info.areas && fix("/join/areas/")} />
         <Step done={has("nicfront") && has("nicback")} label={t("stepNic")} fix={!(has("nicfront") && has("nicback")) && fix("/join/documents/")} />
         <Step done={has("police_clearance")} label={t("stepPolice")} fix={!has("police_clearance") && fix("/join/documents/")} />
-        <Step done={info.bank} label={t("stepBank")} fix={!info.bank && fix("/join/documents/")} />
+        {seesMoney(agent) && <Step done={info.bank} label={t("stepBank")} fix={!info.bank && fix("/join/documents/")} />}
         <Step done={false} label={t("stepInterview")} />
         <Step done={false} label={t("stepApproved")} />
       </Card>

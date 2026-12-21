@@ -7,11 +7,12 @@ import { supabase, errorText, supportPhone } from "@/lib/supabase";
 import { useLang, pickName } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { useJob } from "@/lib/job";
+import { isLapsed } from "@/lib/jobs";
 import { uploadFile, getLocation } from "@/lib/files";
-import { money, when, time, timeLeft, distanceM } from "@/lib/format";
+import { money, when, time, timeLeft, distanceM, startsInMoreThan } from "@/lib/format";
 import { Icon } from "@/components/Icon";
 import { Button, ButtonLink, Card, Loading, Notice, Row, Screen, TextArea, useGuard, useQueryParam } from "@/components/ui";
-import type { TeamMember } from "@/lib/types";
+import { seesMoney, type TeamMember } from "@/lib/types";
 
 export default function JobPage() {
   const ok = useGuard("approved");
@@ -28,6 +29,8 @@ export default function JobPage() {
   const [reason, setReason] = useState("");
   const [sosOpen, setSosOpen] = useState(false);
   const [, setTick] = useState(0);
+  const [earlyOk, setEarlyOk] = useState(false);
+  const showMoney = seesMoney(agent);
   // Company managers pick which of their staff goes before accepting.
   const isManager = agent?.partner_role === "manager";
   const [team, setTeam] = useState<TeamMember[]>([]);
@@ -106,7 +109,8 @@ export default function JobPage() {
   // ---------- Offer or open job ----------
   if (!job?.is_mine) {
     const j = base;
-    const waiting = job?.offer_response === "waiting";
+    const lapsed = isLapsed(job);
+    const waiting = job?.offer_response === "waiting" && !lapsed;
     const countered = job?.offer_response === "counter_offer";
     const left = timeLeft(job?.reply_by);
     const fee = j.agent_price - j.you_earn;
@@ -151,17 +155,22 @@ export default function JobPage() {
                   {t("accept")}
                 </Button>
               )}
-              <div className="grid grid-cols-2 gap-2.5">
-                <ButtonLink href={`/job/price/?id=${id}`} kind="secondary">{t("suggestPrice")}</ButtonLink>
+              {showMoney ? (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <ButtonLink href={`/job/price/?id=${id}`} kind="secondary">{t("suggestPrice")}</ButtonLink>
+                  <Button kind="danger" onClick={() => setConfirmDecline(true)}>{t("decline")}</Button>
+                </div>
+              ) : (
                 <Button kind="danger" onClick={() => setConfirmDecline(true)}>{t("decline")}</Button>
-              </div>
+              )}
             </>
           )
         ) : undefined
       }>
         {waiting && left && <Notice kind="warn">{t("replyWithin", { t: left })}</Notice>}
         {countered && <Notice kind="ok">{t("priceSent")}</Notice>}
-        {job && !waiting && !countered && <Notice kind="info">{job.offer_response === "declined" ? t("declined") : t("taken")}</Notice>}
+        {lapsed && <Notice kind="warn">{t("timeUp")}</Notice>}
+        {job && !waiting && !countered && !lapsed && <Notice kind="info">{job.offer_response === "declined" ? t("declined") : t("taken")}</Notice>}
         <Card>
           <h2 className="mb-3 text-[22px] font-bold">{name}</h2>
           <Row k={t("area")} v={place || "—"} />
@@ -172,12 +181,12 @@ export default function JobPage() {
           {job?.notes && <p className="mt-2 text-[15px] leading-relaxed"><b>{t("customerNote")}:</b> {job.notes}</p>}
           <p className="mt-2 text-[13px] text-muted">{t("afterConfirm")}</p>
         </Card>
-        <Card>
+        {showMoney && <Card>
           <Row k={t("jobPrice")} v={money(j.agent_price)} />
           <Row k={t("fee", { p: Number(j.commission_pct) })} v={"− " + money(fee)} />
           <Row k={t("youEarn")} v={money(countered && job?.proposed_amount ? job.proposed_amount * (1 - j.commission_pct / 100) : j.you_earn)} strong />
           <p className="mt-1.5 text-[13px] text-muted">{t("plusTips")}</p>
-        </Card>
+        </Card>}
         {(err || loadErr) && <Notice kind="error">{err || loadErr}</Notice>}
       </Screen>
     );
@@ -207,7 +216,7 @@ export default function JobPage() {
           <Row k={t("photos")} v={String(data.photos.filter((p) => p.kind !== "receipt").length)} />
           <Row k={t("receipts")} v={`${data.receipts.length}, ${money(spent)}`} />
         </Card>
-        {e && (
+        {e && showMoney && (
           <Card>
             <h2 className="mb-2 text-[17px] font-bold">{t("whatYouGet")}</h2>
             <Row k={t("jobPrice")} v={money(e.agreed_price)} />
@@ -223,6 +232,7 @@ export default function JobPage() {
   }
 
   const confirmed = j.status === "confirmed";
+  const early = startsInMoreThan(j.scheduled_start, 3);
   const onWay = j.status === "on_the_way";
   const working = j.status === "in_progress";
 
@@ -242,7 +252,12 @@ export default function JobPage() {
       </>
     ) : (
       <>
-        <Button busy={busy === "way"} onClick={() => run("way", async () => { await setStatus("on_the_way"); await logEvent("on_my_way"); })}>{t("onMyWay")}</Button>
+        {early && earlyOk && <Notice kind="warn">{t("earlyWarn", { when: when(j.scheduled_start, lang) })}</Notice>}
+        <Button busy={busy === "way"} onClick={() => {
+          // A visit started well before its booked time is usually a mistake: ask once.
+          if (early && !earlyOk) { setEarlyOk(true); return; }
+          run("way", async () => { await setStatus("on_the_way"); await logEvent("on_my_way"); });
+        }}>{early && earlyOk ? t("onMyWayAnyway") : t("onMyWay")}</Button>
         <button type="button" className="py-1 text-sm font-semibold text-ember" onClick={() => setWithdrawing(true)}>{t("cantMake")}</button>
       </>
     )

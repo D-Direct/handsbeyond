@@ -17,7 +17,11 @@ export default function Login() {
   useEffect(() => {
     if (!ready) return;
     if (session) router.replace("/");
-    else window.location.replace(signInUrl());
+    else {
+      const failed = window.sessionStorage.getItem("hb-handover-failed") === "1";
+      window.sessionStorage.removeItem("hb-handover-failed");
+      window.location.replace(signInUrl(failed));
+    }
   }, [ready, session, router]);
   return <Loading />;
 }

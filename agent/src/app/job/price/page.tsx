@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { supabase, errorText } from "@/lib/supabase";
 import { useLang, type TKey } from "@/lib/i18n";
 import { useJob } from "@/lib/job";
+import { useSession } from "@/lib/session";
+import { seesMoney } from "@/lib/types";
 import { money } from "@/lib/format";
 import { Button, Card, Chip, Field, Loading, Notice, Row, Screen, TextArea, labelCls, useGuard, useQueryParam } from "@/components/ui";
 
@@ -16,6 +18,7 @@ export default function SuggestPrice() {
   const { t } = useLang();
   const router = useRouter();
   const { data } = useJob(ok ? id : null);
+  const { agent } = useSession();
   const [amount, setAmount] = useState("");
   const [why, setWhy] = useState<TKey>("reasonFar");
   const [note, setNote] = useState("");
@@ -24,7 +27,7 @@ export default function SuggestPrice() {
 
   if (!ok || !data) return <Screen title={t("priceTitle")} back={`/job/?id=${id || ""}`}><Loading /></Screen>;
   const j = data.job;
-  if (!j || !j.offer_id || j.offer_response !== "waiting") {
+  if (!j || !j.offer_id || j.offer_response !== "waiting" || !seesMoney(agent)) {
     return <Screen title={t("priceTitle")} back={`/job/?id=${id}`}><Notice kind="warn">{t("taken")}</Notice></Screen>;
   }
   const max = j.counter_offer_max_ratio ? Math.round(j.agent_price * j.counter_offer_max_ratio) : null;

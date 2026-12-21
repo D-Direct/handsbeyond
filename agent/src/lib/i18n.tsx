@@ -119,7 +119,7 @@ const en = {
   tabUpcoming: "Upcoming",
   tabNow: "In progress",
   tabPast: "Past",
-  noNew: "No new jobs right now. New offers appear here and by message.",
+  noNew: "No new jobs right now. New offers appear here.",
   noUpcoming: "No upcoming jobs.",
   noNow: "No job in progress.",
   noPast: "No past jobs yet.",
@@ -269,7 +269,7 @@ const en = {
   chatSub: "Call or WhatsApp Hands Beyond",
   updates: "Updates",
   noUpdates: "No updates yet.",
-  alsoBySms: "Offers and reminders also come by SMS or WhatsApp.",
+  alsoBySms: "Check this app for new offers and reminders.",
 
   editProfile: "Profile and photo",
   editTasks: "My tasks",
@@ -301,6 +301,14 @@ const en = {
   activeJobs: "{n} active",
   companyNote: "Jobs for your company. You can move a job to someone else until it starts.",
   status_removed: "Removed",
+  // Visit started well before its booked time
+  earlyWarn: "This visit is booked for {when}. Are you sure you are going now?",
+  onMyWayAnyway: "Yes, I'm on my way now",
+  timeUp: "The time to reply has passed. The team may send this job to someone else.",
+  timeUpTag: "Time to reply passed",
+  // Job status words (My company)
+  booked: "Booked",
+  onTheWay: "On the way",
 };
 
 type Dict = typeof en;
@@ -434,7 +442,7 @@ const si: Dict = {
   tabUpcoming: "ඉදිරියට",
   tabNow: "සිදුවෙමින්",
   tabPast: "පසුගිය",
-  noNew: "දැනට නව රැකියා නැත. නව ඉල්ලීම් මෙහි සහ පණිවිඩයකින් ලැබේ.",
+  noNew: "දැනට නව රැකියා නැත. නව ඉල්ලීම් මෙහි ලැබේ.",
   noUpcoming: "ඉදිරි රැකියා නැත.",
   noNow: "සිදුවෙමින් පවතින රැකියාවක් නැත.",
   noPast: "තවම පසුගිය රැකියා නැත.",
@@ -584,7 +592,7 @@ const si: Dict = {
   chatSub: "Hands Beyond අමතන්න හෝ WhatsApp කරන්න",
   updates: "යාවත්කාලීන",
   noUpdates: "තවම යාවත්කාලීන නැත.",
-  alsoBySms: "ඉල්ලීම් සහ සිහිකැඳවීම් SMS හෝ WhatsApp මගින්ද ලැබේ.",
+  alsoBySms: "නව ඉල්ලීම් සහ සිහිකැඳවීම් සඳහා මෙම යෙදුම බලන්න.",
 
   editProfile: "පැතිකඩ සහ ඡායාරූපය",
   editTasks: "මගේ කාර්ය",
@@ -599,6 +607,13 @@ const si: Dict = {
   status_approved: "අනුමතයි",
   status_paused: "නවතා ඇත",
   status_removed: "ඉවත් කර ඇත",
+  // draft Sinhala: please check
+  earlyWarn: "මෙම චාරිකාව {when} සඳහා වෙන් කර ඇත. ඔබ දැන් යන බව විශ්වාසද?",
+  onMyWayAnyway: "ඔව්, මම දැන් පිටත් වෙනවා",
+  timeUp: "පිළිතුරු දීමේ කාලය අවසන්. කණ්ඩායම මෙම කාර්යය වෙනත් අයෙකුට යැවිය හැක.",
+  timeUpTag: "පිළිතුරු කාලය අවසන්",
+  booked: "වෙන් කර ඇත",
+  onTheWay: "පැමිණෙමින්",
 };
 
 const dicts: Record<Lang, Dict> = { en, si };

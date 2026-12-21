@@ -318,10 +318,12 @@ export function JobView() {
                     {job.agent.languages.map((l) => (langName[l] ? t(langName[l]) : l)).join(", ")}
                     {job.agent.rating_count ? ` · ★ ${Number(job.agent.rating_avg).toFixed(1)} (${job.agent.rating_count})` : ` ${t("components_hb_jobview.040")}`}
                   </span>
-                  <span className="fp-sub">
-                    {t("components_hb_jobview.041")}
-                    {job.agent.member_since ? ` ${t("components_hb_jobview.042", { since: t.date(job.agent.member_since, { month: "short", year: "numeric" }) })}` : ""}
-                  </span>
+                  {job.agent.member_since && (
+                    <span className="fp-sub">
+                      {t("components_hb_jobview.041")}
+                      {` ${t("components_hb_jobview.042", { since: t.date(job.agent.member_since, { month: "short", year: "numeric" }) })}`}
+                    </span>
+                  )}
                 </div>
               </div>
             </section>

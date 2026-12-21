@@ -36,13 +36,19 @@ export async function fileUrl(bucket: "agent-files" | "job-photos", path: string
   return data?.signedUrl || null;
 }
 
-/** The phone's location, or null if the agent says no or it takes too long. */
+/**
+ * The phone's location, or null if the agent says no or it takes too long.
+ * The browser's own timeout only starts once the agent answers the "share
+ * your location?" prompt, so we also stop waiting after 15 seconds overall:
+ * an unanswered prompt must never leave a button spinning.
+ */
 export function getLocation(): Promise<{ lat: number; lng: number } | null> {
   return new Promise((resolve) => {
     if (!("geolocation" in navigator)) return resolve(null);
+    const giveUp = window.setTimeout(() => resolve(null), 15000);
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-      () => resolve(null),
+      (p) => { window.clearTimeout(giveUp); resolve({ lat: p.coords.latitude, lng: p.coords.longitude }); },
+      () => { window.clearTimeout(giveUp); resolve(null); },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
     );
   });

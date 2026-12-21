@@ -5,25 +5,27 @@ import Link from "next/link";
 import { supabase, errorText } from "@/lib/supabase";
 import { useLang, pickName } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
-import { useJobs, tabOf } from "@/lib/jobs";
+import { isLapsed, useJobs, tabOf } from "@/lib/jobs";
 import { money, when, timeLeft } from "@/lib/format";
-import type { MyJob, OpenJob } from "@/lib/types";
+import { seesMoney, type MyJob, type OpenJob } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { Card, Loading, Notice, Screen, Tag, useGuard } from "@/components/ui";
 
 type Tab = "new" | "upcoming" | "now" | "past";
 
-function JobCard({ href, title, place, at, earn, badge }: { href: string; title: string; place: string; at: string; earn: string; badge?: React.ReactNode }) {
+function JobCard({ href, title, place, at, earn, badge }: { href: string; title: string; place: string; at: string; earn?: string; badge?: React.ReactNode }) {
   const { t } = useLang();
   return (
     <Link href={href} className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4 text-ink">
       <div className="flex items-center justify-between gap-2"><span className="text-[17px] font-bold">{title}</span>{badge}</div>
       {place && <div className="flex items-center gap-2 text-sm text-muted"><Icon name="pin" size={18} />{place}</div>}
       <div className="flex items-center gap-2 text-sm text-muted"><Icon name="cal" size={18} />{at}</div>
-      <div className="flex items-center justify-between border-t border-line pt-2.5">
-        <span className="text-sm text-muted">{t("youEarn")}</span>
-        <span className="text-[17px] font-bold text-forest">{earn}</span>
-      </div>
+      {earn !== undefined && (
+        <div className="flex items-center justify-between border-t border-line pt-2.5">
+          <span className="text-sm text-muted">{t("youEarn")}</span>
+          <span className="text-[17px] font-bold text-forest">{earn}</span>
+        </div>
+      )}
     </Link>
   );
 }
@@ -38,6 +40,7 @@ export default function Jobs() {
   const [swErr, setSwErr] = useState("");
 
   if (!ok || !agent || mine === null) return <Screen tabs><Loading /></Screen>;
+  const showMoney = seesMoney(agent);
 
   async function toggleAvailable() {
     if (!agent) return;
@@ -60,6 +63,7 @@ export default function Jobs() {
 
   const myBadge = (j: MyJob) => {
     if (j.offer_response === "counter_offer" && !j.is_mine) return <Tag kind="sand">{t("waitingCustomer")}</Tag>;
+    if (isLapsed(j)) return <Tag kind="grey">{t("timeUpTag")}</Tag>;
     if (j.offer_response === "waiting") {
       const left = timeLeft(j.reply_by);
       return left ? <Tag kind="sand">{t("replyIn", { t: left })}</Tag> : null;
@@ -101,12 +105,12 @@ export default function Jobs() {
 
       {past.map((j) => (
         <JobCard key={j.booking_id} href={`/job/?id=${j.booking_id}`} title={name(j)} place={place(j)} at={when(j.scheduled_start, lang)}
-          earn={money(j.offer_response === "counter_offer" && j.proposed_amount ? j.proposed_amount * (1 - j.commission_pct / 100) : j.you_earn)} badge={myBadge(j)} />
+          earn={showMoney ? money(j.offer_response === "counter_offer" && j.proposed_amount ? j.proposed_amount * (1 - j.commission_pct / 100) : j.you_earn) : undefined} badge={myBadge(j)} />
       ))}
 
       {tab === "new" && open.map((j) => (
         <JobCard key={j.booking_id} href={`/job/?id=${j.booking_id}&open=1`} title={name(j)} place={place(j)} at={when(j.scheduled_start, lang)}
-          earn={money(j.you_earn)} badge={<Tag kind="green">{t("openJob")}</Tag>} />
+          earn={showMoney ? money(j.you_earn) : undefined} badge={<Tag kind="green">{t("openJob")}</Tag>} />
       ))}
 
       {counts[tab] === 0 && <p className="py-6 text-center text-sm text-muted">{t(empty[tab])}</p>}
