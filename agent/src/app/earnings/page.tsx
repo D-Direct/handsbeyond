@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { seesMoney } from "@/lib/types";
 import { supabase, errorText } from "@/lib/supabase";
 import { useLang, pickName, type TKey } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
@@ -32,9 +34,16 @@ export default function Earnings() {
   const [rows, setRows] = useState<Earning[] | null>(null);
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [err, setErr] = useState("");
+  const router = useRouter();
+  const hidden = !!agent && !seesMoney(agent);
+
+  // Service Partner staff don't see money: their company is paid instead.
+  useEffect(() => {
+    if (hidden) router.replace("/jobs/");
+  }, [hidden, router]);
 
   useEffect(() => {
-    if (!ok || !agent) return;
+    if (!ok || !agent || hidden) return;
     (async () => {
       const [e, p] = await Promise.all([
         supabase.from("agent_earnings")
@@ -47,9 +56,9 @@ export default function Earnings() {
       setRows((e.data as unknown as Earning[]) || []);
       setPayouts((p.data as Payout[]) || []);
     })();
-  }, [ok, agent]);
+  }, [ok, agent, hidden]);
 
-  if (!ok || rows === null) return <Screen title={t("earnings")} tabs><Loading /></Screen>;
+  if (!ok || hidden || rows === null) return <Screen title={t("earnings")} tabs><Loading /></Screen>;
 
   const ws = weekStart().getTime();
   const week = rows.filter((r) => new Date(r.bookings?.scheduled_start || r.created_at).getTime() >= ws);

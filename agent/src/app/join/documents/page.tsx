@@ -6,6 +6,7 @@ import { supabase, errorText } from "@/lib/supabase";
 import { useLang, type TKey } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { uploadFile } from "@/lib/files";
+import { seesMoney } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { Button, Card, Field, LangSwitch, Loading, Notice, Screen, Steps, Tag, useGuard } from "@/components/ui";
 
@@ -117,14 +118,14 @@ export default function JoinDocuments() {
           </label>
         );
       })}
-      <Card className="flex flex-col gap-3">
+      {seesMoney(agent) && <Card className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5"><span className="text-pine"><Icon name="bank" /></span><h2 className="text-[17px] font-bold">{t("bankTitle")}</h2></div>
         <p className="text-[13px] text-muted">{t("bankHelp")}</p>
         <Field id="bank" label={t("bankName")} placeholder="Bank of Ceylon" value={bank.bank_name} onChange={set("bank_name")} />
         <Field id="branch" label={t("branch")} value={bank.branch} onChange={set("branch")} />
         <Field id="accname" label={t("accountName")} value={bank.account_name} onChange={set("account_name")} />
         <Field id="accno" label={t("accountNumber")} inputMode="numeric" value={bank.account_number} onChange={set("account_number")} />
-      </Card>
+      </Card>}
       {err && <Notice kind="error">{err}</Notice>}
     </Screen>
   );

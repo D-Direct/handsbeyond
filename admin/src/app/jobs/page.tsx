@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminShell, Button, Card, Loading, Notice, Row, Tag, inputCls, useQueryParam } from "@/components/ui";
-import { assignJob, assignJobToPartner, canGetJobs, cancelJob, fit, loadAgents, loadBookings, markNotAvailable, reopenOpportunity, saveFollowUp, withdrawOffer } from "@/lib/data";
-import { ago, canAssign, dateTime, km, mapLink, money, offerWords, stage, whatsapp } from "@/lib/format";
+import { assignJob, assignJobToPartner, canGetJobs, cancelJob, closeJob, fit, moveJob, loadAgents, loadBookings, markNotAvailable, reopenOpportunity, saveFollowUp, setJobPrice, withdrawOffer } from "@/lib/data";
+import { ago, canAssign, dateTime, km, mapLink, money, offerLapsed, offerWords, stage, whatsapp } from "@/lib/format";
 import { errorText } from "@/lib/supabase";
 import type { Agent, Booking, FollowUp } from "@/lib/types";
 
@@ -167,13 +167,22 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
   const [showAll, setShowAll] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
+  const [moveTo, setMoveTo] = useState("");
+  const [moveNote, setMoveNote] = useState("");
+  const [closing, setClosing] = useState(false);
+  const [closeNote, setCloseNote] = useState("");
+  // Job price the customer pays (LKR). Until it is set, start from the task's sample price.
+  const [price, setPrice] = useState(String(Number(b.total_price) > 0 ? Number(b.total_price) : b.tasks?.sample_price ?? ""));
+  const priceNum = Number(price);
+  const priceOk = price.trim() !== "" && Number.isFinite(priceNum) && priceNum > 0;
 
   const place = b.places;
   const placeName = [place?.towns?.name_en, place?.districts?.name_en].filter(Boolean).join(", ");
 
   const ranked = useMemo(() => {
+    // Service Partner members get jobs through their company (below), so only direct agents are listed here.
     return agents
-      .filter(canGetJobs)
+      .filter((a) => canGetJobs(a) && !a.partner_id)
       .map((a) => {
         const f = fit(a, b);
         const dist = km(a.home_lat, a.home_lng, place?.lat, place?.lng);
@@ -201,18 +210,23 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
 
   const picked = ranked.find((r) => r.a.id === pick);
 
-  // Service Partners that can take jobs: active companies with at least one manager.
+  // Service Partners that can take jobs. A company works from its managers'
+  // set-up (tasks and areas): staff need none of their own (decided Dec 2026).
   const companies = useMemo(() => {
-    const m = new Map<string, { id: string; name: string; managers: Agent[]; staff: number; matching: number }>();
+    const m = new Map<string, { id: string; name: string; managers: Agent[]; staff: number; doesTask: boolean; coversArea: boolean }>();
     for (const a of agents.filter((x) => x.partner_id && canGetJobs(x))) {
-      const c = m.get(a.partner_id!) ?? { id: a.partner_id!, name: a.service_partners?.name || "Company", managers: [], staff: 0, matching: 0 };
+      const c = m.get(a.partner_id!) ?? { id: a.partner_id!, name: a.service_partners?.name || "Company", managers: [], staff: 0, doesTask: false, coversArea: false };
       c.staff += 1;
-      if (a.partner_role === "manager") c.managers.push(a);
-      const f = fit(a, b);
-      if (f.doesTask && f.coversArea) c.matching += 1;
+      if (a.partner_role === "manager") {
+        c.managers.push(a);
+        const f = fit(a, b);
+        c.doesTask ||= f.doesTask;
+        c.coversArea ||= f.coversArea;
+      }
       m.set(c.id, c);
     }
-    return [...m.values()].sort((x, y) => y.matching - x.matching || x.name.localeCompare(y.name));
+    const score = (c: { doesTask: boolean; coversArea: boolean }) => (c.doesTask ? 1 : 0) + (c.coversArea ? 1 : 0);
+    return [...m.values()].sort((x, y) => score(y) - score(x) || x.name.localeCompare(y.name));
   }, [agents, b]);
   const [company, setCompany] = useState("");
   const [naOpen, setNaOpen] = useState(false);
@@ -259,6 +273,7 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
         </Row>
         {(b.scope || b.notes) && <Row k="Details">{[b.scope, b.notes].filter(Boolean).join(" · ")}</Row>}
         {b.agents && <Row k="Agent"><b>{b.agents.full_name}</b>{b.service_partners && <span className="text-forest"> ({b.service_partners.name})</span>} · <a className="text-pine underline" href={whatsapp(b.agents.phone)} target="_blank" rel="noreferrer">{b.agents.phone}</a></Row>}
+        {Number(b.total_price) > 0 && <Row k="Job price">{money(Number(b.total_price))}</Row>}
         {b.cancelled_reason && <Row k="Cancel reason">{b.cancelled_reason}</Row>}
       </div>
 
@@ -274,7 +289,10 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
                   {o.reason && <span className="text-muted"> · “{o.reason}”</span>}
                 </span>
                 <span className="flex items-center gap-2">
-                  <Tag kind={o.response === "accepted" ? "green" : o.response === "waiting" ? "sand" : o.response === "withdrawn" ? "grey" : "red"}>{offerWords[o.response]}</Tag>
+                  {offerLapsed(o)
+                    ? <Tag kind="red">No reply in time</Tag>
+                    : <Tag kind={o.response === "accepted" ? "green" : o.response === "waiting" ? "sand" : o.response === "withdrawn" ? "grey" : "red"}>{offerWords[o.response]}</Tag>}
+                  {o.response === "waiting" && o.reply_by && !offerLapsed(o) && <span className="text-xs text-muted">reply by {dateTime(o.reply_by)}</span>}
                   {o.response === "waiting" && (
                     <Button kind="plain" className="min-h-8 px-2" busy={busy === "withdraw" + o.id}
                       onClick={() => run("withdraw" + o.id, () => withdrawOffer(b, o.id), "Offer taken back. The job needs an agent again.")}>
@@ -289,14 +307,25 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
       )}
 
       {b.status === "awaiting_customer" && (
-        <Notice kind="warn">The agent suggested a different price. For now, call the customer and either send the job to another agent or cancel it.</Notice>
+        <Notice kind="warn">The agent suggested a different price. The customer can accept or decline it on their job page. If they decline, send the job to another agent here.</Notice>
+      )}
+
+      {canAssign(b) && (
+        <div className="flex flex-col gap-1.5 rounded-2xl border border-line bg-paper p-3">
+          <label htmlFor="price" className="text-sm font-bold">Job price (LKR)</label>
+          <input id="price" className={inputCls} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} placeholder="e.g. 5000" />
+          <p className="text-xs text-muted">
+            What the customer pays. {b.tasks?.sample_price != null ? `Sample price for this task: ${money(b.tasks.sample_price)}${b.tasks.price_unit ? ` ${b.tasks.price_unit}` : ""}. ` : "This task has no sample price. "}
+            It is saved when you send the job, and the agent sees their share of it in the offer.
+          </p>
+        </div>
       )}
 
       {canAssign(b) && (
         <div className="flex flex-col gap-2 rounded-2xl border border-sage bg-mint/60 p-3">
           <h3 className="text-sm font-bold">{b.booking_offers.some((o) => o.response === "waiting") ? "Send to a different agent" : "Send to an agent"}</h3>
           {good.length === 0 && !showAll && (
-            <p className="text-sm text-bark">No approved agent covers this task and area yet.</p>
+            <p className="text-sm text-bark">No approved direct agent covers this task and area yet.</p>
           )}
           <div className="flex max-h-72 flex-col gap-1.5 overflow-auto">
             {shown.map((r) => (
@@ -317,11 +346,11 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
             ))}
           </div>
           <button type="button" className="self-start text-sm font-semibold text-pine underline" onClick={() => setShowAll(!showAll)}>
-            {showAll ? "Show only matching agents" : `Show all agents who can take jobs (${ranked.length})`}
+            {showAll ? "Show only matching agents" : `Show all direct agents who can take jobs (${ranked.length})`}
           </button>
-          <Button disabled={!pick || offeredTo.has(pick)} busy={busy === "assign"}
-            onClick={() => run("assign", async () => { await assignJob(b, pick); setPick(""); }, `Sent to ${picked?.a.full_name}. It is now in their agent app to accept.`)}>
-            {picked ? `Send job to ${picked.a.full_name}` : "Pick an agent above"}
+          <Button disabled={!pick || offeredTo.has(pick) || !priceOk} busy={busy === "assign"}
+            onClick={() => run("assign", async () => { await setJobPrice(b, priceNum); await assignJob(b, pick); setPick(""); }, `Sent to ${picked?.a.full_name}. It is now in their agent app to accept.`)}>
+            {!priceOk ? "Enter the job price first" : picked ? `Send job to ${picked.a.full_name}` : "Pick an agent above"}
           </Button>
           <p className="text-xs text-muted">The agent sees the job in their app and accepts or says no. If they say no, it comes back to “Needs action”.</p>
         </div>
@@ -338,18 +367,19 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
                   <b>{c.name}</b>
                   <span className="text-muted"> · {c.staff} staff · manager: {c.managers.map((x) => x.full_name).join(", ") || "none yet"}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
-                    <Tag kind={c.matching ? "green" : "sand"}>{c.matching ? `${c.matching} staff do this task here` : "No staff set up for this task and area"}</Tag>
+                    <Tag kind={c.doesTask ? "green" : "red"}>{c.doesTask ? "Does this task" : "Not this task"}</Tag>
+                    <Tag kind={c.coversArea ? "green" : "red"}>{c.coversArea ? "Covers this area" : "Outside their area"}</Tag>
                     {c.managers.some((x) => offeredTo.has(x.id)) && <Tag kind="sand">Already sent</Tag>}
                   </span>
                 </span>
               </label>
             ))}
           </div>
-          <Button disabled={!pickedCompany || !pickedCompany.managers.length} busy={busy === "company"}
-            onClick={() => run("company", async () => { await assignJobToPartner(b, pickedCompany!.managers.map((x) => x.id)); setCompany(""); }, `Sent to ${pickedCompany?.name}. Their manager accepts it in the agent app and picks who goes.`)}>
-            {pickedCompany ? (pickedCompany.managers.length ? `Send job to ${pickedCompany.name}` : `${pickedCompany.name} has no manager yet`) : "Pick a company above"}
+          <Button disabled={!pickedCompany || !pickedCompany.managers.length || !priceOk} busy={busy === "company"}
+            onClick={() => run("company", async () => { await setJobPrice(b, priceNum); await assignJobToPartner(b, pickedCompany!.managers.map((x) => x.id)); setCompany(""); }, `Sent to ${pickedCompany?.name}. Their manager accepts it in the agent app and picks who goes.`)}>
+            {!priceOk ? "Enter the job price first" : pickedCompany ? (pickedCompany.managers.length ? `Send job to ${pickedCompany.name}` : `${pickedCompany.name} has no manager yet`) : "Pick a company above"}
           </Button>
-          <p className="text-xs text-muted">The company&apos;s manager accepts or declines in the agent app and chooses which of their staff does the job. The customer only sees that staff member.</p>
+          <p className="text-xs text-muted">Matching uses the tasks and areas set up for the company&apos;s manager. The company&apos;s manager accepts or declines in the agent app and chooses which of their staff does the job. The customer only sees that staff member.</p>
         </div>
       )}
 
@@ -393,6 +423,53 @@ function JobDetail({ b, agents, onChanged }: { b: Booking; agents: Agent[]; onCh
             </Button>
           </div>
         </div>
+      )}
+
+      {(b.status === "confirmed" || b.status === "on_the_way") && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-line bg-paper p-3">
+          <h3 className="text-sm font-bold">Move to another agent</h3>
+          <p className="text-xs text-muted">If {b.agents?.full_name || "the agent"} can&apos;t go any more. The customer sees the new agent straight away, and the agent is paid the same job price.</p>
+          <select className={inputCls} value={moveTo} onChange={(e) => setMoveTo(e.target.value)} aria-label="New agent">
+            <option value="">Pick an agent…</option>
+            <optgroup label="Direct agents">
+              {agents.filter((a) => canGetJobs(a) && !a.partner_id && a.id !== b.agent_id).map((a) => {
+                const f = fit(a, b);
+                return <option key={a.id} value={a.id}>{a.full_name}{f.doesTask && f.coversArea ? " · matches" : ""}</option>;
+              })}
+            </optgroup>
+            {companies.map((c) => (
+              <optgroup key={c.id} label={c.name}>
+                {agents.filter((a) => a.partner_id === c.id && canGetJobs(a) && a.id !== b.agent_id).map((a) => (
+                  <option key={a.id} value={a.id}>{a.full_name}{a.partner_role === "manager" ? " (manager)" : ""}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <input className={inputCls} value={moveNote} onChange={(e) => setMoveNote(e.target.value)} placeholder="Why (optional), e.g. Agent is unwell" />
+          <Button kind="secondary" className="self-start" disabled={!moveTo} busy={busy === "move"}
+            onClick={() => run("move", async () => { await moveJob(b, moveTo, moveNote); setMoveTo(""); setMoveNote(""); }, `Moved to ${agents.find((a) => a.id === moveTo)?.full_name}. It is now in their agent app.`)}>
+            Move job
+          </Button>
+        </div>
+      )}
+
+      {(b.status === "done" || b.status === "disputed") && (
+        closing ? (
+          <div className="flex flex-col gap-2 rounded-2xl border border-line bg-paper p-3">
+            <p className="text-sm">
+              {b.status === "done"
+                ? "Close this job now? The agent's earning becomes payable. (Finished jobs also close by themselves 48 hours after the visit if the customer does nothing.)"
+                : "Close this disputed job once the issue is sorted out with the customer and the agent."}
+            </p>
+            <input className={inputCls} value={closeNote} onChange={(e) => setCloseNote(e.target.value)} placeholder="Note (optional), e.g. Customer confirmed by phone" />
+            <div className="flex gap-2">
+              <Button busy={busy === "close"} onClick={() => run("close", async () => { await closeJob(b, closeNote); setClosing(false); }, "Job closed.")}>Close job</Button>
+              <Button kind="plain" onClick={() => setClosing(false)}>Back</Button>
+            </div>
+          </div>
+        ) : (
+          <Button kind="secondary" className="self-start" onClick={() => setClosing(true)}>Close job…</Button>
+        )
       )}
 
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}

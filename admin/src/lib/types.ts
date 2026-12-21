@@ -34,7 +34,10 @@ export type Booking = {
   /** Follow-up of a "Not available yet" request (Opportunity). */
   follow_up_status: FollowUp | null;
   follow_up_note: string | null;
-  tasks: { id: number; name_en: string; offer_reply_minutes: number | null } | null;
+  /** Job price in LKR that the customer pays (0 until admin sets it). */
+  total_price: number;
+  done_at: string | null;
+  tasks: { id: number; name_en: string; offer_reply_minutes: number | null; sample_price: number | null; price_unit: string | null } | null;
   customers: { full_name: string; email: string | null; phone: string | null; country: string | null } | null;
   receiving_parties: { full_name: string; relationship: string | null; phone: string; preferred_language: string; notes: string | null } | null;
   places: {

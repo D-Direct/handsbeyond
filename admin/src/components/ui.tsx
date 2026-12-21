@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/lib/session";
 import { isConfigured } from "@/lib/supabase";
+import { countOpenAlerts } from "@/lib/data";
 
 export const btnBase = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50";
 export const btnKinds = {
@@ -77,8 +78,17 @@ export function Loading() {
 function TopBar() {
   const path = usePathname();
   const { profile, signOut } = useSession();
+  const [alerts, setAlerts] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const load = () => countOpenAlerts().then((n) => live && setAlerts(n)).catch(() => {});
+    load();
+    const t = setInterval(load, 60000);
+    return () => { live = false; clearInterval(t); };
+  }, [path]);
   const items = [
     { href: "/jobs/", label: "Jobs" },
+    { href: "/alerts/", label: "Alerts", count: alerts },
     { href: "/agents/", label: "Agents" },
     { href: "/partners/", label: "Partners" },
     { href: "/users/", label: "Users" },
@@ -100,6 +110,7 @@ function TopBar() {
               <Link key={i.href} href={i.href} aria-current={on ? "page" : undefined}
                 className={`rounded-lg px-3 py-1.5 text-sm ${on ? "bg-white/15 font-semibold" : "text-white/80 hover:text-white"}`}>
                 {i.label}
+                {"count" in i && !!i.count && <span className="ml-1.5 rounded-full bg-ember px-1.5 text-xs font-bold text-white">{i.count}</span>}
               </Link>
             );
           })}

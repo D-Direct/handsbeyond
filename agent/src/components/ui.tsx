@@ -7,7 +7,7 @@ import { Icon, type IconName } from "./Icon";
 import { useLang, type TKey } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { isConfigured } from "@/lib/supabase";
-import { canWork } from "@/lib/types";
+import { canWork, seesMoney } from "@/lib/types";
 
 /** One screen: header, scrolling content, optional bottom action bar and tabs. */
 export function Screen({
@@ -42,9 +42,10 @@ export function Screen({
 export function TabBar() {
   const { t } = useLang();
   const path = usePathname();
+  const { agent } = useSession();
   const items: { href: string; label: TKey; icon: IconName }[] = [
     { href: "/jobs/", label: "jobs", icon: "jobs" },
-    { href: "/earnings/", label: "earnings", icon: "earn" },
+    ...(seesMoney(agent) ? [{ href: "/earnings/", label: "earnings" as TKey, icon: "earn" as IconName }] : []),
     { href: "/messages/", label: "messages", icon: "msg" },
     { href: "/profile/", label: "profile", icon: "user" },
   ];

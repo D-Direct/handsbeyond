@@ -29,7 +29,15 @@ async function takeHandover() {
   if (!access_token || !refresh_token) return;
   const next = h.get("next") || "";
   rememberWebsite(h.get("site"));
-  await supabase.auth.setSession({ access_token, refresh_token });
+  const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+  if (error) {
+    // The website handed over a session that has already ended (e.g. after
+    // "Log out" here). Ask the website to sign out too, or the two would keep
+    // sending the agent back and forth.
+    window.sessionStorage.setItem("hb-handover-failed", "1");
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    return;
+  }
   if (next.startsWith("/") && !next.startsWith("//") && next !== window.location.pathname) {
     // Open that page fresh; the session is already saved on this phone.
     window.location.replace(next);

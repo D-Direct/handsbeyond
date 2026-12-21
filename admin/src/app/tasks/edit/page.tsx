@@ -325,7 +325,7 @@ function TaskEdit() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id="comm" label="Commission (%)" {...text("commission_pct")} inputMode="decimal" placeholder={def("commission_pct", "10", "%")} />
           <Field id="cancel" label="Free cancellation up to (hours before)" {...text("cancel_cutoff_hours")} inputMode="numeric" placeholder={def("cancel_cutoff_hours", "24", " hours")} />
-          <Field id="reply" label="Agent must reply within (minutes)" {...text("offer_reply_minutes")} inputMode="numeric" placeholder="Default: no time limit" />
+          <Field id="reply" label="Agent must reply within (minutes)" {...text("offer_reply_minutes")} inputMode="numeric" placeholder="Default: 120 (2 hours)" />
           <Field id="nobody" label="Wait when nobody is home (minutes)" {...text("nobody_home_wait_minutes")} inputMode="numeric" placeholder="Default: not set" />
           <Field id="ratio" label="Highest counter-offer (times the price)" {...text("counter_offer_max_ratio")} inputMode="decimal" placeholder="e.g. 1.5" />
           <div>
